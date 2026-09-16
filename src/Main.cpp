@@ -1,0 +1,258 @@
+#include "Body.hpp"
+#include "Buffers.hpp"
+#include "Camera.hpp"
+#include "Light.hpp"
+#include "Mesh.hpp"
+#include "Physics.hpp"
+#include "Shaders.hpp"
+#include <SFML/Window.hpp>
+#include <glad/gl.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <cmath>
+#include <vector>
+#include <iostream>
+
+
+
+// Display Settings
+
+unsigned int width = 1920;
+unsigned int height = 1080;
+
+
+
+// Intializing objects.
+
+Camera camera(width, height);
+Sphere sphere;
+
+std::vector Bodies = {
+    Body(sphere, {0.2f, 0.8f, 0.4f, 1.0f}, 10.0f, 1.0f, {-25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, -50.0f}),
+    Body(sphere, {0.7f, 0.1f, 0.8f, 1.0f}, 10.0f, 1.0f, {25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, 50.0f}),
+    Body(sphere, {1.0f, 1.0f, 1.0f, 1.0f}, 5.0f, 0.5f, {0.0f, 0.0f, -75.0f}, {0.0f, 50.0f, 0.0f})
+};
+
+
+
+//  Setting up the light source for lighting calculations.
+
+Light light(sphere, {5.0f, 5.0f, -5.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, 3.0f);
+
+
+
+// World settings
+
+// -> Present in "Physics.hpp".
+
+
+
+
+
+
+
+
+
+
+// Start
+
+int main() {
+    sf::Window window(sf::VideoMode({width, height}), "3D Renderer");
+
+    sf::Clock clock;
+
+    int frame_count = 0; // Variable for the CheckTotalEnergy function.
+
+    
+
+    // To check if the program successfully OpenGL's functions.
+
+    if (!gladLoadGL((GLADloadfunc)sf::Context::getFunction)) {
+        return 1;
+    }
+
+
+
+    // Creating the shaders.
+
+    VertexShader vertexShader;
+    vertexShader.CreateImmediately(VertexShaderSource);
+
+    FragmentShader fragmentShader;
+    fragmentShader.CreateImmediately(FragmentShaderSource);
+
+    ShaderProgram shaderProgram;
+    shaderProgram.CreateImmediately(vertexShader.GetID(), fragmentShader.GetID());
+
+    VertexShader lightVertexShader;
+    lightVertexShader.CreateImmediately(LightVertexSource);
+
+    FragmentShader lightFragmentShader;
+    lightFragmentShader.CreateImmediately(LightFragmentSource);
+
+    ShaderProgram lightShaderProgram;
+    lightShaderProgram.CreateImmediately(lightVertexShader.GetID(), lightFragmentShader.GetID());
+
+
+
+    // Creating vertex arrays and buffers.
+
+    VAO vao;
+    vao.Bind();
+
+    VBO vbo;
+    vbo.Bind();
+    vbo.PutData(sphere);
+
+    glVertexAttribPointer(
+        0,
+        3,
+        GL_FLOAT,
+        GL_FALSE,
+        6 * sizeof(float),
+        (void*)0
+    );
+    glVertexAttribPointer(
+        1,
+        3,
+        GL_FLOAT,
+        GL_FALSE,
+        6 * sizeof(float),
+        (void*) (3 * sizeof(float))
+    );
+    vao.EnableAttributes({0, 1});
+
+    EBO ebo;
+    ebo.Bind();
+    ebo.PutData(sphere);
+
+    vao.Unbind();
+    vbo.Unbind();
+    ebo.Unbind();
+
+
+
+    // Creating uniform variables for sending C++ variables to the shaders.
+
+    shaderProgram.Activate();
+
+    shaderProgram.UniformMat4("proj", camera.proj);
+    shaderProgram.UniformVec3("LightWorldPos", light.pos);
+    shaderProgram.UniformVec4("LightColor", light.color);
+
+    // lightShaderProgram.Activate();
+
+    // lightShaderProgram.UniformMat4("model", light.model);
+    // lightShaderProgram.UniformVec3("LightPos", light.pos);
+    // lightShaderProgram.UniformVec4("LightColor", light.color);
+
+
+
+    // Visuals
+
+    glEnable(GL_DEPTH_TEST); // Tells OpenGL to consider depth of the Bodies too.
+    glViewport(0, 0, width, height); // OpenGL's drawing window.
+    glClearColor(0.0, 0.0, 0.0, 1.0); // Background color.
+
+
+
+
+
+    // Begin
+
+    while (window.isOpen()) {
+        while (auto event = window.pollEvent()) {
+            if (event->is<sf::Event::Closed>()) {
+                window.close();
+            }
+        }
+
+        float dt = 0.001f; // clock.restart().asSeconds();
+
+        // Updating the Bodies' data.
+
+        UpdateObjObjGravity(Bodies);
+
+        UpdateObjObjCollisions(Bodies);
+
+        UpdatePosVelAcc(Bodies, dt);
+
+        if (frame_count % 1200 == 0) {
+          CheckTotalEnergy(Bodies);
+          frame_count = 0;
+        }
+        frame_count++;
+
+        // Updating the model matrices.
+
+        for (int i = 0; i < Bodies.size(); i++) {
+            Body& body1 = Bodies[i];
+
+            body1.UpdateModelMatrix();
+        }
+
+
+
+        // Checking for keyboard and mouse inputs and updating the camera's position and orientation.
+
+        camera.CheckInput(dt);
+
+        // Updating the view matrix.
+
+        camera.UpdateViewMatrix();
+
+        // Updating the view matrix uniform in the shader.
+
+        shaderProgram.Activate();
+
+        shaderProgram.UniformMat4("view", camera.view);
+        
+        
+
+        // Clear color and depth data.
+
+        glClear(GL_COLOR_BUFFER_BIT);
+        glClear(GL_DEPTH_BUFFER_BIT);
+
+        // Drawing and displaying.
+
+        vao.Bind();
+
+        for (int i = 0; i < Bodies.size(); i++) {
+            Body& body1 = Bodies[i];
+
+            // Updating the uniform model variable.
+
+            shaderProgram.UniformMat4("model", body1.model);
+            shaderProgram.UniformVec4("ObjectColor", body1.color);
+
+            // Drawing obj into the back frame buffer.
+
+            glDrawElements(GL_TRIANGLES, body1.mesh.indices.size(), GL_UNSIGNED_INT, 0);
+        }
+
+        // lightShaderProgram.Activate();
+
+        // lightShaderProgram.UniformMat4("view", camera.view);
+        // lightShaderProgram.UniformMat4("proj", camera.proj);
+
+        // glDrawElements(GL_TRIANGLES, light.mesh.indices.size(), GL_UNSIGNED_INT, 0);
+
+
+
+        // Displaying the frame by switching the front and back frame buffers.
+
+        window.display();
+    }
+
+    // Deleting to keep it clean.
+
+    vertexShader.Delete();
+    fragmentShader.Delete();
+    shaderProgram.Delete();
+    lightShaderProgram.Delete();
+    vao.Delete();
+    vbo.Delete();
+    ebo.Delete();
+}

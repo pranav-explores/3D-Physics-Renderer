@@ -1,0 +1,93 @@
+#include "Buffers.hpp"
+#include "Mesh.hpp"
+#include <glad/gl.h>
+#include <vector>
+
+// Mental model for VAOs and VBOs. Think of VBOs as blocks of data on a sheet of paper. Then
+// you can imagine VAO as a stencil that only reveals the data it configured when it was
+// binded to VertexArray. For example, if you bind VAO1 then bind VBO1, give VBO1 data, and
+// assign attribute 0 to only some data (ex: first 3 out of every 10 numbers, coordinates) 
+// of VBO1, then bind VBO2, give it data, and assign attribute 1 to some other data of VBO2
+// (first 4 elements out of every 8 elements, color) and so on, then whenever you call VAO1,
+// it will use VBO1's first 10 elements and VBO2 first 20 elements and etc. Later binding an
+// EBO when VAO1 is active causes EBO to become a part of VBO1's stored state.
+
+// More concisely, the VBO and EBO store the data. The VAO remembers which buffers
+// and vertex attribute configurations should be used when that VAO is bound.
+
+
+
+// Making a VAO class (Object that stores which buffers and what part of each buffer  should be processed 
+// when a particular VAO is called, i.e how the data should be interpreted) for merging existing functions.
+
+
+VAO::VAO() {
+    glGenVertexArrays(1, &ID);
+}
+
+void VAO::Bind() {
+    glBindVertexArray(ID);
+}
+
+void VAO::Unbind() {
+    glBindVertexArray(0);
+}
+
+void VAO::EnableAttributes(const std::vector<GLuint>& Attribute_indices) {
+    for (int i = 0; i < Attribute_indices.size(); i++) {
+        glEnableVertexAttribArray(Attribute_indices[i]);
+    }
+}
+
+void VAO::Delete() {
+    glDeleteVertexArrays(1, &ID);
+}
+
+// CreateAttribute() to be done. Use glVertexAttribPointer().
+
+
+// Making a VBO class (Buffer to store the data on the GPU) for merging existing functions.
+
+VBO::VBO() {
+    glGenBuffers(1, &ID);
+}
+
+void VBO::Bind() {
+    glBindBuffer(GL_ARRAY_BUFFER, ID);
+}
+
+void VBO::PutData(const Sphere& mesh) {
+    glBufferData(GL_ARRAY_BUFFER, mesh.vertices.size() * sizeof(mesh.vertices[0]), mesh.vertices.data(), GL_STATIC_DRAW);
+}
+
+void VBO::Unbind() {
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+void VBO::Delete() {
+    glDeleteBuffers(1, &ID);
+}
+
+
+
+// Making an EBO class (Buffer to store the indices of the vertices) for merging existing functions.
+
+EBO::EBO() {
+    glGenBuffers(1, &ID);
+}
+
+void EBO::Bind() {
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ID);
+}
+
+void EBO::PutData(const Sphere& mesh) {
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, mesh.indices.size() * sizeof(mesh.indices[0]), mesh.indices.data(), GL_STATIC_DRAW);
+}
+
+void EBO::Unbind() {
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+}
+
+void EBO::Delete() {
+    glDeleteBuffers(1, &ID);
+}

@@ -1,0 +1,22 @@
+#pragma once
+
+#include "Body.hpp"
+#include "glm/glm.hpp"
+#include <vector>
+
+
+
+extern float G;
+extern glm::vec3 world_acc;
+extern float restitution;
+extern float coeff_friction;
+
+void UpdatePosVelAcc(std::vector<Body>& Bodies, float dt);
+
+void UpdateBoundaryCollisions(std::vector<Body>& Bodies, unsigned int width, unsigned int height);
+
+void UpdateObjObjGravity(std::vector<Body>& Bodies);
+
+void UpdateObjObjCollisions(std::vector<Body>& Bodies);
+
+void CheckTotalEnergy(std::vector<Body>& Bodies);

@@ -1,0 +1,105 @@
+#include "Camera.hpp"
+#include "Shaders.hpp"
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <SFML/Window.hpp>
+#include <cmath>
+
+
+
+// Making a camera class to use keyboard and mouse for camera movements.
+
+Camera::Camera(
+    unsigned int width,
+    unsigned int height,
+    glm::vec3 pos,
+    glm::vec3 up,
+    float yaw,
+    float pitch
+)
+    : prev_mouse_pos({int(width / 2), int(height / 2)}),
+      pos(pos),
+      up(up),
+      view(1.0f),
+      proj(1.0f),
+      yaw(yaw),
+      pitch(pitch),
+      cam_speed(200.0f),
+      mouse_sensitivity(0.1f),
+      fov(45.0f),
+      near_plane(0.1f),
+      far_plane(1000.0f),
+      aspect_ratio(float(width) / float(height)) {
+        Rotate();
+        UpdateViewMatrix();
+        UpdateProjMatrix();
+}
+
+void Camera::MoveForward(float dt) {
+    pos += glm::normalize(glm::vec3{front.x, 0.0f, front.z}) * cam_speed * dt;
+}
+
+void Camera::MoveLeft(float dt) {
+    pos += -glm::normalize(glm::cross(glm::vec3{front.x, 0.0f, front.z}, up)) * cam_speed * dt;
+}
+
+void Camera::MoveBackward(float dt) {
+    pos += -glm::normalize(glm::vec3{front.x, 0.0f, front.z}) * cam_speed * dt;
+}
+
+void Camera::MoveRight(float dt) {
+    pos += glm::normalize(glm::cross(glm::vec3{front.x, 0.0f, front.z}, up)) * cam_speed * dt;
+}
+
+void Camera::MoveUp(float dt) {
+    pos += up * cam_speed * dt;
+}
+
+void Camera::MoveDown(float dt) {
+    pos += -up * cam_speed * dt;
+}
+
+void Camera::Rotate() {
+    pitch = glm::clamp(pitch, -89.9f, 89.9f);
+
+    front.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+    front.y = sin(glm::radians(pitch));
+    front.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+}
+
+void Camera::CheckInput(float dt) {
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W)) {
+        MoveForward(dt);
+    }
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A)) {
+        MoveLeft(dt);
+    }
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) {
+        MoveBackward(dt);
+    }
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D)) {
+        MoveRight(dt);
+    }
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space)) {
+        MoveUp(dt);
+    }
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift)) {
+        MoveDown(dt);
+    }
+    if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right)) {
+        sf::Vector2i mouse_pos_change = sf::Mouse::getPosition() - prev_mouse_pos;
+        yaw += mouse_pos_change.x * mouse_sensitivity;
+        pitch += -mouse_pos_change.y * mouse_sensitivity;
+
+        Rotate();
+    }
+    prev_mouse_pos = sf::Mouse::getPosition();
+}
+
+void Camera::UpdateViewMatrix() {
+    view = glm::lookAt(pos, pos + front, up);
+}
+
+void Camera::UpdateProjMatrix() {
+    proj = glm::perspective(glm::radians(fov), aspect_ratio, near_plane, far_plane);
+}

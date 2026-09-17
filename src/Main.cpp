@@ -13,6 +13,7 @@
 #include <cmath>
 #include <vector>
 #include <iostream>
+#include <algorithm>
 
 
 
@@ -38,13 +39,19 @@ std::vector Bodies = {
 
 //  Setting up the light source for lighting calculations.
 
-Light light(sphere, {5.0f, 5.0f, -5.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, 3.0f);
+Light light(sphere, {5.0f, 5.0f, -5.0f}, {252.0f / 255.0f, 220.0f / 255.0f, 34.0f / 255.0f, 1.0f}, 3.0f);
 
 
 
 // World settings
 
 // -> Present in "Physics.hpp".
+
+// Other variables
+float time_scale = 1.0f; // Variable used to slow or speed time. Note: This affects the bodies only, camera speed remains independent and depends on actual time passed.
+float prev_time_scale = 1.0f;
+bool time_pause = false;
+int frame_count = 0; // Variable for the CheckTotalEnergy function.
 
 
 
@@ -61,8 +68,6 @@ int main() {
     sf::Window window(sf::VideoMode({width, height}), "3D Renderer");
 
     sf::Clock clock;
-
-    int frame_count = 0; // Variable for the CheckTotalEnergy function.
 
     
 
@@ -141,11 +146,11 @@ int main() {
     shaderProgram.UniformVec3("LightWorldPos", light.pos);
     shaderProgram.UniformVec4("LightColor", light.color);
 
-    // lightShaderProgram.Activate();
+    lightShaderProgram.Activate();
 
-    // lightShaderProgram.UniformMat4("model", light.model);
-    // lightShaderProgram.UniformVec3("LightPos", light.pos);
-    // lightShaderProgram.UniformVec4("LightColor", light.color);
+    lightShaderProgram.UniformMat4("model", light.model);
+    lightShaderProgram.UniformVec3("LightPos", light.pos);
+    lightShaderProgram.UniformVec4("LightColor", light.color);
 
 
 
@@ -166,9 +171,43 @@ int main() {
             if (event->is<sf::Event::Closed>()) {
                 window.close();
             }
+
+        // Checking for time-adjustment inputs.
+
+            if (event->is<sf::Event::KeyPressed>()) {
+                auto key = event->getIf<sf::Event::KeyPressed>()->code;
+
+                if (key == sf::Keyboard::Key::P) {
+                    time_pause = !time_pause;
+
+                    if (time_pause == true) { // Pause
+                        prev_time_scale = time_scale;
+                        time_scale = 0.0f;
+                    }
+                    else {                   // Resume
+                        time_scale = prev_time_scale;
+                    }
+                }
+            }
         }
 
-        float dt = 0.001f; // clock.restart().asSeconds();
+        if (time_pause == false) { // Speed up or slow down only if not paused.
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RBracket)) { // Speed up
+                time_scale = std::min(time_scale + 0.001f, 2.0f);
+            }
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LBracket)) { // Slow down
+                time_scale = std::max(time_scale - 0.001f, 0.0f);
+            }
+        }
+
+        float real_time = clock.restart().asSeconds();
+        if (real_time > 0.02f) { // Whenever we left/right click the window's edge, the program pauses, due to which the real_time
+            real_time = 0.0f;    // variable keeps running and accumulating, causing a huge jump in the bodies'positions we prevent
+        }                        // this by resetting dt back to 0 so it can run properly the next frame.
+        
+        float sim_dt = real_time * time_scale; // This variable is used for updating the positions of the bodies. We don't use real_time for updating.
+
+
 
         // Updating the Bodies' data.
 
@@ -176,7 +215,7 @@ int main() {
 
         UpdateObjObjCollisions(Bodies);
 
-        UpdatePosVelAcc(Bodies, dt);
+        UpdatePosVelAcc(Bodies, sim_dt);
 
         if (frame_count % 1200 == 0) {
           CheckTotalEnergy(Bodies);
@@ -196,7 +235,7 @@ int main() {
 
         // Checking for keyboard and mouse inputs and updating the camera's position and orientation.
 
-        camera.CheckInput(dt);
+        camera.CheckInput(real_time);
 
         // Updating the view matrix.
 
@@ -232,12 +271,12 @@ int main() {
             glDrawElements(GL_TRIANGLES, body1.mesh.indices.size(), GL_UNSIGNED_INT, 0);
         }
 
-        // lightShaderProgram.Activate();
+        lightShaderProgram.Activate();
 
-        // lightShaderProgram.UniformMat4("view", camera.view);
-        // lightShaderProgram.UniformMat4("proj", camera.proj);
+        lightShaderProgram.UniformMat4("view", camera.view);
+        lightShaderProgram.UniformMat4("proj", camera.proj);
 
-        // glDrawElements(GL_TRIANGLES, light.mesh.indices.size(), GL_UNSIGNED_INT, 0);
+        glDrawElements(GL_TRIANGLES, light.mesh.indices.size(), GL_UNSIGNED_INT, 0);
 
 
 

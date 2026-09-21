@@ -29,21 +29,24 @@ void VAO::Bind() {
     glBindVertexArray(ID);
 }
 
-void VAO::Unbind() {
-    glBindVertexArray(0);
-}
-
 void VAO::EnableAttributes(const std::vector<GLuint>& Attribute_indices) {
     for (int i = 0; i < Attribute_indices.size(); i++) {
         glEnableVertexAttribArray(Attribute_indices[i]);
     }
 }
 
+void VAO::ConfigureAttribute(GLuint attribute_index, GLint no_of_elements, GLsizei stride, std::size_t offset) {
+    glVertexAttribPointer(attribute_index, no_of_elements, GL_FLOAT, GL_FALSE, stride, (void*)(offset));
+}
+
+void VAO::Unbind() {
+    glBindVertexArray(0);
+}
+
 void VAO::Delete() {
     glDeleteVertexArrays(1, &ID);
 }
 
-// CreateAttribute() to be done. Use glVertexAttribPointer().
 
 
 // Making a VBO class (Buffer to store the data on the GPU) for merging existing functions.
@@ -56,7 +59,7 @@ void VBO::Bind() {
     glBindBuffer(GL_ARRAY_BUFFER, ID);
 }
 
-void VBO::PutData(const Sphere& mesh) {
+void VBO::PutData(const Mesh& mesh) {
     glBufferData(GL_ARRAY_BUFFER, mesh.vertices.size() * sizeof(mesh.vertices[0]), mesh.vertices.data(), GL_STATIC_DRAW);
 }
 
@@ -80,7 +83,7 @@ void EBO::Bind() {
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ID);
 }
 
-void EBO::PutData(const Sphere& mesh) {
+void EBO::PutData(const Mesh& mesh) {
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, mesh.indices.size() * sizeof(mesh.indices[0]), mesh.indices.data(), GL_STATIC_DRAW);
 }
 

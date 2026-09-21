@@ -30,13 +30,13 @@ class VAO {
 
         void Bind();
 
-        void Unbind();
+        void ConfigureAttribute(GLuint attribute_index, GLint no_of_elements, GLsizei stride, size_t offset);
 
         void EnableAttributes(const std::vector<GLuint>& Attribute_indices);
 
-        void Delete();
+        void Unbind();
 
-        // CreateAttribute() to be done. Use glVertexAttribPointer().
+        void Delete();
 };
 
 
@@ -52,7 +52,7 @@ class VBO {
 
         void Bind();
 
-        void PutData(const Sphere& mesh);
+        void PutData(const Mesh& mesh);
 
         void Unbind();
 
@@ -72,7 +72,7 @@ class EBO {
 
         void Bind();
 
-        void PutData(const Sphere& mesh);
+        void PutData(const Mesh& mesh);
 
         void Unbind();
 

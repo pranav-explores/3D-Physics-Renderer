@@ -22,6 +22,32 @@ Body::Body(
       acc(initial_acc),
       color(color),
       mesh(mesh),
+      image(nullptr),
+      hasTexture(false),
+      model(1.0f) {
+        ScaleToRadius();
+        UpdateModelMatrix();
+    }
+
+Body::Body(
+    const Mesh& mesh,
+    const Image* image,
+    float radius, 
+    float mass,
+    glm::vec3 initial_pos,
+    glm::vec3 initial_vel,
+    glm::vec3 initial_acc
+
+)
+    : radius(radius),
+      mass(mass),
+      pos(initial_pos),
+      vel(initial_vel),
+      acc(initial_acc),
+      image(image),
+      mesh(mesh),
+      color(glm::vec4({1.0f, 1.0f, 1.0f, 1.0f})),
+      hasTexture(true),
       model(1.0f) {
         ScaleToRadius();
         UpdateModelMatrix();

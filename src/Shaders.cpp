@@ -12,6 +12,7 @@ const char* VertexShaderSource = R"(
 
 layout (location = 0) in vec3 position;
 layout (location = 1) in vec3 normal;
+layout (location = 2) in vec2 texCoord;
 
 uniform mat4 model;
 uniform mat4 view;
@@ -19,6 +20,7 @@ uniform mat4 proj;
 
 out vec3 VertexNormal;
 out vec3 VertexWorldPos;
+out vec2 VertexTexCoord;
 
 void main() {
     vec4 worldPos = model * vec4(position, 1.0);
@@ -26,6 +28,8 @@ void main() {
 
     VertexNormal = normal;
     VertexWorldPos = worldPos.xyz; // Makes it into a 3D vector instead of 4D
+
+    VertexTexCoord = texCoord;
 }
 )";
 
@@ -39,24 +43,35 @@ const char* FragmentShaderSource = R"(
 uniform vec3 LightWorldPos;
 uniform vec4 LightColor;
 uniform vec4 ObjectColor;
+uniform bool HasTexture;
+uniform sampler2D Texture;
 
 in vec3 VertexNormal;
 in vec3 VertexWorldPos;
+in vec2 VertexTexCoord;
 
 out vec4 FragColor;
 
 void main() {
+    // Selecting between texture and solid color
+
+    vec4 baseColor;
+
+    if (HasTexture == true) {
+        baseColor = texture(Texture, VertexTexCoord);
+    }
+    else {
+        baseColor = ObjectColor;
+    }
+
+    // Lighting
+
     vec3 LightDirection = normalize(LightWorldPos - VertexWorldPos);
+    vec3 normal = normalize(VertexNormal); // VertexNormal is interpolated between the 3 vertex normals during the rasterization process when VertexNormal goes from vertex shader to fragment shader. So we need to normalize them again.
+    float intensity = 0.2f + 0.8f * max(dot(normal, LightDirection), 0.0f); // Ambient lighting of 0.2f.
+    vec3 rgbColor = baseColor.rgb * LightColor.rgb * intensity;
 
-    // VertexNormal is interpolated between the 3 vertex normals during the rasterization process when VertexNormal goes from vertex shader to fragment shader. So we need to normalize them again.
-
-    vec3 Normal = normalize(VertexNormal);
-    
-    float intensity = 0.2f + 0.8f * max(dot(Normal, LightDirection), 0.0f); // Ambient lighting of 0.2f.
-
-    // FragColor = vec4(0.1, 0.7, 0.9, 1.0);
-    vec3 rgbColor = ObjectColor.rgb * LightColor.rgb * intensity;
-    FragColor = vec4(rgbColor, ObjectColor.a);
+    FragColor = vec4(rgbColor, baseColor.a);
 }
 )";
 
@@ -206,6 +221,14 @@ void ShaderProgram::UniformVec3(const GLchar* shader_variable_name, const glm::v
 
 void ShaderProgram::UniformFloat(const GLchar* shader_variable_name, const GLfloat& program_variable) {
     glUniform1f(glGetUniformLocation(ID, shader_variable_name), program_variable);
+}
+
+void ShaderProgram::UniformInt(const GLchar* shader_variable_name, const GLint& program_variable) {
+    glUniform1i(glGetUniformLocation(ID, shader_variable_name), program_variable);
+}
+
+void ShaderProgram::UniformBool(const GLchar* shader_variable_name, const GLboolean& program_variable) {
+    glUniform1i(glGetUniformLocation(ID, shader_variable_name), GLint(program_variable));
 }
 
 void ShaderProgram::Delete() {

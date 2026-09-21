@@ -87,5 +87,9 @@ class ShaderProgram {
 
         void UniformFloat(const GLchar* shader_variable_name, const GLfloat& program_variable);
 
+        void UniformInt(const GLchar* shader_variable_name, const GLint& program_variable);
+
+        void UniformBool(const GLchar* shader_variable_name, const GLboolean& program_variable);
+
         void Delete();
 };

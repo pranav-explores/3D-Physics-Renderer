@@ -1,10 +1,12 @@
 #include "Body.hpp"
 #include "Buffers.hpp"
 #include "Camera.hpp"
+#include "Image.hpp"
 #include "Light.hpp"
 #include "Mesh.hpp"
 #include "Physics.hpp"
 #include "Shaders.hpp"
+#include "Texture.hpp"
 #include <SFML/Window.hpp>
 #include <glad/gl.h>
 #include <glm/glm.hpp>
@@ -28,18 +30,19 @@ unsigned int height = 1080;
 
 Camera camera(width, height);
 Sphere sphere;
+Image earthImage("../demo_textures/earth.jpg");
 
 std::vector Bodies = {
     Body(sphere, {0.2f, 0.8f, 0.4f, 1.0f}, 10.0f, 1.0f, {-25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, -50.0f}),
     Body(sphere, {0.7f, 0.1f, 0.8f, 1.0f}, 10.0f, 1.0f, {25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, 50.0f}),
-    Body(sphere, {1.0f, 1.0f, 1.0f, 1.0f}, 5.0f, 0.5f, {0.0f, 0.0f, -75.0f}, {0.0f, 50.0f, 0.0f})
+    Body(sphere, &earthImage, 5.0f, 0.5f, {0.0f, 0.0f, -75.0f}, {0.0f, 50.0f, 0.0f})
 };
 
 
 
 //  Setting up the light source for lighting calculations.
 
-Light light(sphere, {5.0f, 5.0f, -5.0f}, {252.0f / 255.0f, 220.0f / 255.0f, 34.0f / 255.0f, 1.0f}, 3.0f);
+Light light(sphere, {5.0f, 5.0f, -5.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, 3.0f);
 
 
 
@@ -47,9 +50,12 @@ Light light(sphere, {5.0f, 5.0f, -5.0f}, {252.0f / 255.0f, 220.0f / 255.0f, 34.0
 
 // -> Present in "Physics.hpp".
 
+
+
 // Other variables
+
 float time_scale = 1.0f; // Variable used to slow or speed time. Note: This affects the bodies only, camera speed remains independent and depends on actual time passed.
-float prev_time_scale = 1.0f;
+float prev_time_scale = 1.0f; // Variable used for time_scale everytime you pause time.
 bool time_pause = false;
 int frame_count = 0; // Variable for the CheckTotalEnergy function.
 
@@ -110,23 +116,25 @@ int main() {
     vbo.Bind();
     vbo.PutData(sphere);
 
-    glVertexAttribPointer(
+    vao.ConfigureAttribute(
         0,
         3,
-        GL_FLOAT,
-        GL_FALSE,
-        6 * sizeof(float),
-        (void*)0
+        8 * sizeof(float),
+        0
     );
-    glVertexAttribPointer(
+    vao.ConfigureAttribute(
         1,
         3,
-        GL_FLOAT,
-        GL_FALSE,
-        6 * sizeof(float),
-        (void*) (3 * sizeof(float))
+        8 * sizeof(float),
+        3 * sizeof(float)
     );
-    vao.EnableAttributes({0, 1});
+    vao.ConfigureAttribute(
+        2,
+        2,
+        8 * sizeof(float),
+        6 * sizeof(float)
+    );
+    vao.EnableAttributes({0, 1, 2});
 
     EBO ebo;
     ebo.Bind();
@@ -138,6 +146,17 @@ int main() {
 
 
 
+    // Creating GPU texture holders.
+
+    Texture earthTexture;
+    earthTexture.Bind();
+    earthTexture.PutData(earthImage);
+    earthTexture.Configure();
+    earthTexture.Unbind();
+    earthImage.Delete(); // To free up CPU space.
+
+
+
     // Creating uniform variables for sending C++ variables to the shaders.
 
     shaderProgram.Activate();
@@ -146,11 +165,15 @@ int main() {
     shaderProgram.UniformVec3("LightWorldPos", light.pos);
     shaderProgram.UniformVec4("LightColor", light.color);
 
+    shaderProgram.Deactivate();
+
     lightShaderProgram.Activate();
 
     lightShaderProgram.UniformMat4("model", light.model);
     lightShaderProgram.UniformVec3("LightPos", light.pos);
     lightShaderProgram.UniformVec4("LightColor", light.color);
+
+    lightShaderProgram.Deactivate();
 
 
 
@@ -203,7 +226,7 @@ int main() {
         float real_time = clock.restart().asSeconds();
         if (real_time > 0.02f) { // Whenever we left/right click the window's edge, the program pauses, due to which the real_time
             real_time = 0.0f;    // variable keeps running and accumulating, causing a huge jump in the bodies'positions we prevent
-        }                        // this by resetting dt back to 0 so it can run properly the next frame.
+        }                        // this by resetting dt back to 0 so it can run properly the next frame. 0.02 is based on 60fps.
         
         float sim_dt = real_time * time_scale; // This variable is used for updating the positions of the bodies. We don't use real_time for updating.
 
@@ -257,6 +280,7 @@ int main() {
         // Drawing and displaying.
 
         vao.Bind();
+        earthTexture.Bind();
 
         for (int i = 0; i < Bodies.size(); i++) {
             Body& body1 = Bodies[i];
@@ -265,6 +289,7 @@ int main() {
 
             shaderProgram.UniformMat4("model", body1.model);
             shaderProgram.UniformVec4("ObjectColor", body1.color);
+            shaderProgram.UniformBool("HasTexture", body1.hasTexture);
 
             // Drawing obj into the back frame buffer.
 
@@ -294,4 +319,5 @@ int main() {
     vao.Delete();
     vbo.Delete();
     ebo.Delete();
+    earthTexture.Delete();
 }

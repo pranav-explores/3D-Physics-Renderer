@@ -16,73 +16,83 @@ Sphere::Sphere(
         CreateIndices();
 }
 
-void Sphere::CreateSphere() {
+void Sphere::CreateSphere() { // Note: The starting and ending vertices of a stack are duplicated.
     
     // Adding the top stack/pole.
 
-    vertices.push_back(0.0f);     // x, y and z coordinates of the vertex.
+    vertices.push_back(0.0f);     // Coordinates (x, y, z) of the vertex.
     vertices.push_back(1.0f);
     vertices.push_back(0.0f);
-    vertices.push_back(0.0f);     // Normal vector of the vertex. Uses the same values as vertex's coordinates because sphere's normals are (coords - center), i.e (coords - 0)
+    vertices.push_back(0.0f);     // Normal vector (nx, ny, nz) of the vertex. Uses the same values as vertex's coordinates because sphere's normals are (coords - center), i.e (coords - 0)
     vertices.push_back(1.0f);
     vertices.push_back(0.0f);
+    vertices.push_back(0.0f);     // Texture (u, v) coordinates of the vertex.
+    vertices.push_back(1.0f);
 
     // Adding the intermediate stacks/layers.
 
     for (int i = 1; i < stacks - 1; i++) {
         float phi = i * 180.0f / (stacks - 1);
+        float v = 1.0f - phi / 180.0f;
 
-        for (int j = 0; j < sectors; j++) {
+        for (int j = 0; j < sectors + 1; j++) { // Note: Here, even though j = 0 and j = sectors correspond to the same coordinate, we duplicate them to apply texture coordinates (u = 0 and u = 1 refer to the same point on spheres).
             float theta = j * 360.0f / sectors;
+            float u = theta / 360.0f;
+
             glm::vec3 coordinates = {
                 1.0f * glm::sin(glm::radians(phi)) * glm::cos(glm::radians(theta)),
                 1.0f * glm::cos(glm::radians(phi)),
                 1.0f * glm::sin(glm::radians(phi)) * glm::sin(glm::radians(theta))
             };
-            
-            for (int k = 0; k < 3; k++) { // Vertex coordinates
+            for (int k = 0; k < 3; k++) { // Vertex coordinates (x, y, z)
                 vertices.push_back(coordinates[k]);
             }
+
             glm::vec3 vertex_normal = glm::normalize(coordinates);
-            for (int k = 0; k < 3; k++) { // Normal vector
+            for (int k = 0; k < 3; k++) { // Normal vector (nx, ny, nz)
                 vertices.push_back(vertex_normal[k]);
             }
+
+            vertices.push_back(u);        // Texture coordinates (u, v)
+            vertices.push_back(v);
         }
     }
 
     // Adding the bottom stack/pole.
 
-    vertices.push_back(0.0f);     // Vertex coordinates
+    vertices.push_back(0.0f);     // Vertex coordinates (x, y, z)
     vertices.push_back(-1.0f);
     vertices.push_back(0.0f);
-    vertices.push_back(0.0f);     // Normal vector
+    vertices.push_back(0.0f);     // Normal vector (nx, ny, nz)
     vertices.push_back(-1.0f);
+    vertices.push_back(0.0f);
+    vertices.push_back(0.0f);     // Texture coordinates (u, v)
     vertices.push_back(0.0f);
 }
 
-void Sphere::CreateIndices() {
+void Sphere::CreateIndices() { // Note: The starting and ending vertices of a stack are duplicated. Hence, we use sectors + 1 instead of sectors.
 
     // Adding the top meshes.
 
     for (int j = 1; j < sectors + 1; j++) {
         indices.push_back(0);
         indices.push_back(j);
-        indices.push_back((j % sectors) + 1);
+        indices.push_back(j + 1);
     }
 
     // Adding the intermediate meshes.
 
     for (int i = 1; i < stacks - 2; i++) {
-        int offset = sectors * (i - 1);
+        int offset = (sectors + 1) * (i - 1);
 
         for (int j = 1; j < sectors + 1; j++) {
             indices.push_back(offset + j);
-            indices.push_back(offset + (j % sectors) + 1);
-            indices.push_back(offset + sectors + j);
+            indices.push_back(offset + j + 1);
+            indices.push_back(offset + sectors + 1 + j);
 
-            indices.push_back(offset + (j % sectors) + 1);
-            indices.push_back(offset + sectors + j);
-            indices.push_back(offset + sectors + (j % sectors) + 1);
+            indices.push_back(offset + j + 1);
+            indices.push_back(offset + sectors + 1 + j);
+            indices.push_back(offset + sectors + 1 + j + 1);
 
         }
     }
@@ -90,11 +100,11 @@ void Sphere::CreateIndices() {
     // Adding the bottom meshes.
 
     for (int j = 1; j < sectors + 1; j++) {
-        int offset = sectors * (stacks - 3);
+        int offset = (sectors + 1) * (stacks - 3);
 
         indices.push_back(offset + j);
-        indices.push_back(offset + (j % sectors) + 1);
-        indices.push_back(offset + sectors + 1);
+        indices.push_back(offset + j + 1);
+        indices.push_back(offset + sectors + 2); // Index before pole is offset + sectors + 1.
     }
 }
 

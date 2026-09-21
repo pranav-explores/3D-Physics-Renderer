@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 find_package(SFML 3 COMPONENTS Graphics Window System REQUIRED)
 
 add_executable(3DPhysicsRenderer 
-    glad/src/gl.c
+    external/glad/src/gl.c
     src/Main.cpp
     src/Body.cpp
     src/Mesh.cpp
@@ -16,10 +16,13 @@ add_executable(3DPhysicsRenderer
     src/Physics.cpp
     src/Camera.cpp
     src/Light.cpp
+    src/Texture.cpp
+    src/Image.cpp
 )
 
 target_include_directories(3DPhysicsRenderer PRIVATE
-    glad/include/
+    external/glad/include/
+    external/stb/
     include/
 )
 

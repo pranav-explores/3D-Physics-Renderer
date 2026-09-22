@@ -8,10 +8,12 @@
 
 
 // World Settings
-float G = 25.0e4f;
+
 // float G = 6.671e-11;
 glm::vec3 world_acc = {0.0f, 0.0f, 0.0f};
+float G = 25.0e4f;
 float restitution = 1.0f;
+float coeff_friction_max = 0.0f;
 
 
 
@@ -64,14 +66,10 @@ void UpdateObjObjGravity(std::vector<Body>& Bodies) {
         for (int j = i + 1; j < Bodies.size(); j++) {
             Body& body2 = Bodies[j];
 
-            float delta_x = body1.pos.x - body2.pos.x;
-            float delta_y = body1.pos.y - body2.pos.y;
-            float delta_z = body1.pos.z - body2.pos.z;
-
-            float distance = std::sqrt(delta_x * delta_x + delta_y * delta_y + delta_z * delta_z);
+            float distance = glm::length(body1.pos - body2.pos);
 
             if (distance != 0) {
-                glm::vec3 normal = {delta_x / distance, delta_y / distance, delta_z / distance};
+                glm::vec3 normal = glm::normalize(body1.pos - body2.pos);
 
                 body1.acc += -(G * body2.mass) / (distance * distance) * normal;
                 body2.acc += (G * body1.mass) / (distance * distance) * normal;
@@ -89,41 +87,67 @@ void UpdateObjObjCollisions(std::vector<Body>& Bodies) {
         for (int j = i + 1; j < Bodies.size(); j++) {
             Body& body2 = Bodies[j];
 
-            float delta_x = body1.pos.x - body2.pos.x;
-            float delta_y = body1.pos.y - body2.pos.y;
-            float delta_z = body1.pos.z - body2.pos.z;
+            float distance = glm::length(body1.pos - body2.pos);
 
-            float distance = std::sqrt(delta_x * delta_x + delta_y * delta_y + delta_z * delta_z);
+            float overlap = body1.radius + body2.radius - distance;
 
-            float overlap = body1.radius + body2.radius - distance; // Positional correction.
+            if ((distance != 0) and (overlap > 0)) { // Avoiding division by 0 and checking for overlap, i.e positive.
+                glm::vec3 normal = glm::normalize(body1.pos - body2.pos);
 
-            if ((distance != 0) and (overlap > 0)) {
-                glm::vec3 normal = {delta_x / distance, delta_y / distance, delta_z / distance};
-
-                float body1_norm_vel_i = glm::dot(body1.vel, normal);
-                float body2_norm_vel_i = glm::dot(body2.vel, normal);
-                float rel_norm_vel = body1_norm_vel_i - body2_norm_vel_i;
-
-                // body1.pos += -(distance - body1.radius - body2.radius) * (body1_norm_vel_i / rel_norm_vel) * normal;
-                // body2.pos += -(distance - body1.radius - body2.radius) * (body2_norm_vel_i / rel_norm_vel) * normal;
+                // Positional Correction
 
                 body1.pos += (overlap / 2.0f) * (body2.mass / (body1.mass + body2.mass)) * normal;
                 body2.pos += -(overlap / 2.0f) * (body1.mass / (body1.mass + body2.mass)) * normal;
 
-                if (rel_norm_vel < 0) { // To prevent multiple additions by modifying velocities only when they are moving towards each other.
-                    float body1_norm_vel_f = (
+                // Normal Response
+
+                glm::vec3 body1_norm_vel_i = glm::dot(body1.vel, normal) * normal;
+                glm::vec3 body2_norm_vel_i = glm::dot(body2.vel, normal) * normal;
+
+                glm::vec3 rel_norm_vel_i = body1_norm_vel_i - body2_norm_vel_i;
+
+                if (glm::dot(rel_norm_vel_i, normal) < 0) { // Update only if they are moving towards each other.
+
+                    glm::vec3 body1_norm_vel_f = (
                         ((body1.mass - restitution * body2.mass) / (body1.mass + body2.mass)) * body1_norm_vel_i
                         +
                         (((1 + restitution) * body2.mass) / (body1.mass + body2.mass)) * body2_norm_vel_i
                     );
-                    float body2_norm_vel_f = (
+                    glm::vec3 body2_norm_vel_f = (
                         ((body2.mass - restitution * body1.mass) / (body2.mass + body1.mass)) * body2_norm_vel_i
                         +
                         (((1 + restitution) * body1.mass) / (body2.mass + body1.mass)) * body1_norm_vel_i
                     );
 
-                    body1.vel += (body1_norm_vel_f - body1_norm_vel_i) * normal;
-                    body2.vel += (body2_norm_vel_f - body2_norm_vel_i) * normal;
+                    // Tangential Response
+
+                    glm::vec3 body1_tang_vel_i = body1.vel - body1_norm_vel_i;
+                    glm::vec3 body2_tang_vel_i = body2.vel - body2_norm_vel_i;
+
+                    glm::vec3 rel_tang_vel_i = body1_tang_vel_i - body2_tang_vel_i;
+
+                    glm::vec3 body1_tang_vel_f = body1_tang_vel_i;
+                    glm::vec3 body2_tang_vel_f = body2_tang_vel_i;
+                    
+                    if (glm::length(rel_tang_vel_i) != 0) { // Avoiding division by 0.
+                        glm::vec3 common_tangent = glm::normalize(rel_tang_vel_i);
+
+                        float coeff_friction_adjustable = ( // Calculated by assuming rel_tang_vel_f = 0, i.e friction less than max and solving for mu. 
+                            (glm::length(rel_tang_vel_i))   // It'll be rel_tang_vel_f = 0 = body1_tang_vel_i - mu * (body1_norm_vel_change) - body2_tang_vel_i - mu * (body2_norm_vel_change).
+                            /
+                            (glm::length(body1_norm_vel_f - body1_norm_vel_i) + glm::length(body2_norm_vel_f - body2_norm_vel_i)) // Division by 0 won't happen if objects collide in the first place.
+                        );
+
+                        float coeff_friction_effective = glm::min(coeff_friction_max, coeff_friction_adjustable);
+
+                        body1_tang_vel_f = body1_tang_vel_i - coeff_friction_effective * (glm::length(body1_norm_vel_f - body1_norm_vel_i)) * common_tangent;
+                        body2_tang_vel_f = body2_tang_vel_i + coeff_friction_effective * (glm::length(body2_norm_vel_f - body2_norm_vel_i)) * common_tangent;
+                    }
+
+                    // Update velocities
+
+                    body1.vel = body1_norm_vel_f + body1_tang_vel_f;
+                    body2.vel = body2_norm_vel_f + body2_tang_vel_f;
                 }
             }
         }
@@ -143,11 +167,7 @@ void CheckTotalEnergy(std::vector<Body>& Bodies) {
         for (int j = i + 1; j < Bodies.size(); j++) {
             const Body& body2 = Bodies[j];
 
-            float delta_x = body1.pos.x - body2.pos.x;
-            float delta_y = body1.pos.y - body2.pos.y;
-            float delta_z = body1.pos.z - body2.pos.z;
-
-            float distance = std::sqrt(delta_x * delta_x + delta_y * delta_y + delta_z * delta_z);
+            float distance = glm::length(body1.pos - body2.pos);
 
             TotalPE += -(G * body1.mass * body2.mass) / distance;
         }

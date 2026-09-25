@@ -40,6 +40,7 @@ void main() {
 const char* FragmentShaderSource = R"(
 #version 330 core
 
+uniform float AmbientLightIntensity;
 uniform vec3 LightWorldPos;
 uniform vec4 LightColor;
 uniform vec4 ObjectColor;
@@ -68,7 +69,7 @@ void main() {
 
     vec3 LightDirection = normalize(LightWorldPos - VertexWorldPos);
     vec3 normal = normalize(VertexNormal); // VertexNormal is interpolated between the 3 vertex normals during the rasterization process when VertexNormal goes from vertex shader to fragment shader. So we need to normalize them again.
-    float intensity = 0.2f + 0.8f * max(dot(normal, LightDirection), 0.0f); // Ambient lighting of 0.2f.
+    float intensity = AmbientLightIntensity + (1.0f - AmbientLightIntensity) * max(dot(normal, LightDirection), 0.0f); // Ambient lighting of 0.2f.
     vec3 rgbColor = baseColor.rgb * LightColor.rgb * intensity;
 
     FragColor = vec4(rgbColor, baseColor.a);

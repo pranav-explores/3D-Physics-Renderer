@@ -13,7 +13,7 @@
 glm::vec3 world_acc = {0.0f, 0.0f, 0.0f};
 float G = 25.0e4f;
 float restitution = 1.0f;
-float coeff_friction_max = 0.0f;
+float coeff_friction_max = 0.1f;
 
 
 
@@ -28,6 +28,18 @@ void UpdatePosVelAcc(std::vector<Body>& Bodies, float dt) {
         body1.pos += body1.vel * dt;
 
         body1.acc = {0.0f, 0.0f, 0.0f};
+
+        body1.ang_vel += body1.ang_acc * dt;
+
+        float d_theta = glm::length(body1.ang_vel) * dt; // In radians.
+
+        if (d_theta != 0.0f) {
+            glm::vec3 axis = glm::normalize(body1.ang_vel);
+
+            body1.orientation = glm::quat(glm::cos(1.0f / 2.0f * d_theta), axis * glm::sin(1.0f / 2.0f * d_theta)) * body1.orientation;
+        }
+
+        body1.ang_acc = {0.0f, 0.0f, 0.0f};
     }
 }
 
@@ -121,33 +133,65 @@ void UpdateObjObjCollisions(std::vector<Body>& Bodies) {
 
                     // Tangential Response
 
+                    glm::vec3 body1_r = -body1.radius * normal;
+                    glm::vec3 body2_r = body2.radius * normal;
+
                     glm::vec3 body1_tang_vel_i = body1.vel - body1_norm_vel_i;
                     glm::vec3 body2_tang_vel_i = body2.vel - body2_norm_vel_i;
 
-                    glm::vec3 rel_tang_vel_i = body1_tang_vel_i - body2_tang_vel_i;
+                    glm::vec3 rel_poi_tang_vel_i = body1_tang_vel_i + glm::cross(body1.ang_vel, body1_r) - (body2_tang_vel_i + glm::cross(body2.ang_vel, body2_r)); // At the contact point.
 
                     glm::vec3 body1_tang_vel_f = body1_tang_vel_i;
                     glm::vec3 body2_tang_vel_f = body2_tang_vel_i;
-                    
-                    if (glm::length(rel_tang_vel_i) != 0) { // Avoiding division by 0.
-                        glm::vec3 common_tangent = glm::normalize(rel_tang_vel_i);
 
-                        float coeff_friction_adjustable = ( // Calculated by assuming rel_tang_vel_f = 0, i.e friction less than max and solving for mu. 
-                            (glm::length(rel_tang_vel_i))   // It'll be rel_tang_vel_f = 0 = body1_tang_vel_i - mu * (body1_norm_vel_change) - body2_tang_vel_i - mu * (body2_norm_vel_change).
+                    glm::vec3 body1_ang_vel_f = body1.ang_vel;
+                    glm::vec3 body2_ang_vel_f = body2.ang_vel;
+                    
+                    if (glm::length(rel_poi_tang_vel_i) != 0) { // Avoiding division by 0.
+                        glm::vec3 common_tangent = glm::normalize(rel_poi_tang_vel_i);
+
+                        // To make the object stop rather than overshoot when friction is less than max can be done by calculating
+                        // the necessary mu value to make their final relative point of contact tangential velocity equal to 0.
+                        // That can be done by solving for mu in rel_poi_tang_vel_f = 0, which will be
+                        // v1f + glm::cross(w1f, r1) - v2f + glm::cross(w2f, r2),
+                        // i.e
+                        //  body1_tang_vel_i - mu * (body1_norm_vel_change) + glm::cross(body1_ang_vel_f, body1_r)
+                        // -
+                        // (body2_tang_vel_i + mu * (body2_norm_vel_change) + glm::cross(body2_ang_vel_f, body2_r))
+                        // =
+                        // 0
+
+                        float coeff_friction_adjustable = (
+                            (glm::length(rel_poi_tang_vel_i))
                             /
-                            (glm::length(body1_norm_vel_f - body1_norm_vel_i) + glm::length(body2_norm_vel_f - body2_norm_vel_i)) // Division by 0 won't happen if objects collide in the first place.
+                            (glm::length(body1_norm_vel_f - body1_norm_vel_i)
+                            +
+                            glm::length(glm::cross(glm::cross(body1_r, body1_norm_vel_f - body1_norm_vel_i) * body1.mass / body1.moment_of_inertia, body1_r))
+                            +
+                            glm::length(body2_norm_vel_f - body2_norm_vel_i)
+                            +
+                            glm::length(glm::cross(glm::cross(body2_r, body2_norm_vel_f - body2_norm_vel_i) * body2.mass / body2.moment_of_inertia, body2_r))
+                        ) // Division by 0 won't happen if objects collide in the first place.
                         );
 
                         float coeff_friction_effective = glm::min(coeff_friction_max, coeff_friction_adjustable);
 
                         body1_tang_vel_f = body1_tang_vel_i - coeff_friction_effective * (glm::length(body1_norm_vel_f - body1_norm_vel_i)) * common_tangent;
                         body2_tang_vel_f = body2_tang_vel_i + coeff_friction_effective * (glm::length(body2_norm_vel_f - body2_norm_vel_i)) * common_tangent;
+
+                        body1_ang_vel_f = body1.ang_vel + glm::cross(body1_r, body1_tang_vel_f - body1_tang_vel_i) * body1.mass / body1.moment_of_inertia;
+                        body2_ang_vel_f = body2.ang_vel + glm::cross(body2_r, body2_tang_vel_f - body2_tang_vel_i) * body2.mass / body2.moment_of_inertia;
                     }
+
+                    
 
                     // Update velocities
 
                     body1.vel = body1_norm_vel_f + body1_tang_vel_f;
                     body2.vel = body2_norm_vel_f + body2_tang_vel_f;
+
+                    body1.ang_vel = body1_ang_vel_f;
+                    body2.ang_vel = body2_ang_vel_f;
                 }
             }
         }
@@ -162,7 +206,8 @@ void CheckTotalEnergy(std::vector<Body>& Bodies) {
 
     for (int i = 0; i < Bodies.size(); i++) {
         const Body& body1 = Bodies[i];
-        TotalKE += 0.5f * (body1.mass) * (body1.vel.x * body1.vel.x + body1.vel.y * body1.vel.y + body1.vel.z * body1.vel.z);
+        TotalKE += 0.5f * (body1.mass) * (body1.vel.x * body1.vel.x + body1.vel.y * body1.vel.y + body1.vel.z * body1.vel.z); // Translational
+        TotalKE += 0.5f * (body1.moment_of_inertia) * (body1.ang_vel.x * body1.ang_vel.x + body1.ang_vel.y * body1.ang_vel.y + body1.ang_vel.z * body1.ang_vel.z); // Rotational
 
         for (int j = i + 1; j < Bodies.size(); j++) {
             const Body& body2 = Bodies[j];

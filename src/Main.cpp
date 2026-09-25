@@ -34,14 +34,15 @@ Image earthImage("../demo_textures/earth.jpg");
 
 std::vector Bodies = {
     Body(sphere, {0.2f, 0.8f, 0.4f, 1.0f}, 10.0f, 1.0f, {-25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, -50.0f}),
-    Body(sphere, {0.7f, 0.1f, 0.8f, 1.0f}, 10.0f, 1.0f, {25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, 50.0f}),
-    Body(sphere, &earthImage, 5.0f, 0.5f, {0.0f, 0.0f, -75.0f}, {0.0f, 50.0f, 0.0f})
+    // Body(sphere, {0.7f, 0.1f, 0.8f, 1.0f}, 10.0f, 1.0f, {25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, 50.0f}),
+    Body(sphere, &earthImage, 5.0f, 0.5f, {0.0f, 0.0f, -75.0f}, {0.0f, 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f})
 };
 
 
 
 //  Setting up the light source for lighting calculations.
 
+float ambient_light_intensity = 1.0f;
 Light light(sphere, {5.0f, 5.0f, -5.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, 3.0f);
 
 
@@ -162,6 +163,7 @@ int main() {
     shaderProgram.Activate();
 
     shaderProgram.UniformMat4("proj", camera.proj);
+    shaderProgram.UniformFloat("AmbientLightIntensity", ambient_light_intensity);
     shaderProgram.UniformVec3("LightWorldPos", light.pos);
     shaderProgram.UniformVec4("LightColor", light.color);
 

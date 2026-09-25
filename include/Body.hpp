@@ -1,8 +1,9 @@
 #pragma once
 
-#include "mesh.hpp"
+#include "Mesh.hpp"
 #include "Image.hpp"
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 
 
@@ -18,9 +19,13 @@ class Body {
 
         float radius;
         float mass;
+        float moment_of_inertia;
         glm::vec3 pos;
         glm::vec3 vel;
         glm::vec3 acc;
+        glm::quat orientation;
+        glm::vec3 ang_vel;
+        glm::vec3 ang_acc;
 
         const bool hasTexture;
 
@@ -31,7 +36,10 @@ class Body {
             float mass = 1.0f,
             glm::vec3 initial_pos = {0.0f, 0.0f, -5.0f},
             glm::vec3 initial_vel = {0.0f, 0.0f, 0.0f},
-            glm::vec3 initial_acc = {0.0f, 0.0f, 0.0f}
+            glm::vec3 initial_acc = {0.0f, 0.0f, 0.0f},
+            glm::quat initial_orientation = {1.0f, 0.0f, 0.0f, 0.0f},
+            glm::vec3 initial_ang_vel = {0.0f, 0.0f, 0.0f},
+            glm::vec3 initial_ang_acc = {0.0f, 0.0f, 0.0f}
         );
 
         Body(
@@ -41,12 +49,13 @@ class Body {
             float mass = 1.0f,
             glm::vec3 initial_pos = {0.0f, 0.0f, -5.0f},
             glm::vec3 initial_vel = {0.0f, 0.0f, 0.0f},
-            glm::vec3 initial_acc = {0.0f, 0.0f, 0.0f}
+            glm::vec3 initial_acc = {0.0f, 0.0f, 0.0f},
+            glm::quat initial_orientation = {1.0f, 0.0f, 0.0f, 0.0f},
+            glm::vec3 initial_ang_vel = {0.0f, 0.0f, 0.0f},
+            glm::vec3 initial_ang_acc = {0.0f, 0.0f, 0.0f}
         );
         
-        // void Translate(glm::vec3 translate);
-
-        void ScaleToRadius();
-
         void UpdateModelMatrix();
+
+        void CalculateMOI();
 };

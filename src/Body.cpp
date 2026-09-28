@@ -7,9 +7,10 @@
 // Making a body class to hold an object's data.
 
 Body::Body(
-    const Mesh& mesh,
+    Mesh& mesh,
+    BufferContainer& buffer_container,
     glm::vec4 color,
-    float radius, 
+    float radius,
     float mass,
     glm::vec3 initial_pos,
     glm::vec3 initial_vel,
@@ -17,29 +18,31 @@ Body::Body(
     glm::quat initial_orientation,
     glm::vec3 initial_ang_vel,
     glm::vec3 initial_ang_acc
-
-)
-    : radius(radius),
-      mass(mass),
-      pos(initial_pos),
-      vel(initial_vel),
-      acc(initial_acc),
-      orientation(initial_orientation),
-      ang_vel(initial_ang_vel),
-      ang_acc(initial_ang_acc),
-      color(color),
-      mesh(mesh),
-      image(nullptr),
-      hasTexture(false),
-      model(1.0f) {
-        UpdateModelMatrix();
+):
+    mesh(mesh),
+    buffer_container(buffer_container),
+    color(color),
+    radius(radius),
+    mass(mass),
+    pos(initial_pos),
+    vel(initial_vel),
+    acc(initial_acc),
+    orientation(initial_orientation),
+    ang_vel(initial_ang_vel),
+    ang_acc(initial_ang_acc),
+    model(1.0f),
+    moment_of_inertia(1.0f),
+    texture(nullptr),
+    hasTexture(false) {
         CalculateMOI();
+        UpdateModelMatrix();
     }
 
 Body::Body(
-    const Mesh& mesh,
-    const Image* image,
-    float radius, 
+    Mesh& mesh,
+    BufferContainer& buffer_container,
+    Texture* texture,
+    float radius,
     float mass,
     glm::vec3 initial_pos,
     glm::vec3 initial_vel,
@@ -47,23 +50,24 @@ Body::Body(
     glm::quat initial_orientation,
     glm::vec3 initial_ang_vel,
     glm::vec3 initial_ang_acc
-
-)
-    : radius(radius),
-      mass(mass),
-      pos(initial_pos),
-      vel(initial_vel),
-      acc(initial_acc),
-      orientation(initial_orientation),
-      ang_vel(initial_ang_vel),
-      ang_acc(initial_ang_acc),
-      image(image),
-      mesh(mesh),
-      color(glm::vec4({1.0f, 1.0f, 1.0f, 1.0f})),
-      hasTexture(true),
-      model(1.0f) {
-        UpdateModelMatrix();
+):
+    mesh(mesh),
+    buffer_container(buffer_container),
+    texture(texture),
+    radius(radius),
+    mass(mass),
+    pos(initial_pos),
+    vel(initial_vel),
+    acc(initial_acc),
+    orientation(initial_orientation),
+    ang_vel(initial_ang_vel),
+    ang_acc(initial_ang_acc),
+    model(1.0f),
+    moment_of_inertia(1.0f),
+    color(glm::vec4({1.0f, 1.0f, 1.0f, 1.0f})),
+    hasTexture(true) {
         CalculateMOI();
+        UpdateModelMatrix();
     }
 
 void Body::UpdateModelMatrix() {

@@ -5,6 +5,10 @@
 
 
 
+// Created an shape enum in Mesh.hpp.
+
+
+
 // Making a sphere shape.
 
 Sphere::Sphere(
@@ -110,38 +114,366 @@ void Sphere::CreateIndices() { // Note: The starting and ending vertices of a st
 
 
 
-// // Making a cuboid shape. Side lengths are 1 so it it intitally a cube, but you can later decide its sides individually.
+// Making a cuboid shape. Side lengths are 1 so it it intitally a cube, but you can later decide its sides individually.
 
-// void Cuboid::CreateCuboid() {
-//     vertices = { // Right now it is in the form Coordianates, Color. Change it to Coordinates, Normals.
-//         -0.5f, -0.5f,  0.5f, 0.5f, 0.0f, 0.0f, 0.5f, 
-//          0.5f, -0.5f,  0.5f, 0.0f, 0.5f, 0.0f, 0.5f,
-//          0.5f,  0.5f,  0.5f, 0.0f, 0.0f, 0.5f, 0.5f,
-//         -0.5f,  0.5f,  0.5f, 0.5f, 0.5f, 0.5f, 0.5f,
-//         -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, 0.5f, 0.5f,
-//          0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, 0.5f,
-//          0.5f,  0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 0.5f,
-//         -0.5f,  0.5f, -0.5f, 0.0f, 0.5f, 0.0f, 0.5f,
-//     };
-// }
+Cuboid::Cuboid() {
+    CreateCuboid();
+    CreateIndices();
+}
 
-// void Cuboid::CreateIndices() {
-//     indices = {
-//         0, 1, 2,
-//         0, 2, 3,
-//         4, 5, 6,
-//         4, 6, 7,
-//         0, 3, 4,
-//         3, 4, 7,
-//         1, 2, 5,
-//         2, 5, 6,
-//         0, 1, 4,
-//         1, 4, 5,
-//         2, 3, 7,
-//         2, 6, 7
-//     };
-// }
 
+
+void Cuboid::CreateCuboid() {
+    vertices = {
+        //   COORDINATES   //    FACE NORMALS    // TEXTURE COORDINATES //
+
+        // Back
+        -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f, 0.0f, 0.0f,
+         0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f, 1.0f, 0.0f,
+         0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f, 1.0f, 1.0f,
+        -0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f, 0.0f, 1.0f,
+
+        // Right
+         0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f, 0.0f, 0.0f,
+         0.5f, -0.5f,  0.5f,  1.0f,  0.0f,  0.0f, 1.0f, 0.0f,
+         0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f, 1.0f, 1.0f,
+         0.5f,  0.5f, -0.5f,  1.0f,  0.0f,  0.0f, 0.0f, 1.0f,
+
+         // Front
+         0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f, 0.0f, 0.0f,
+        -0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f, 1.0f, 0.0f,
+        -0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f, 1.0f, 1.0f,
+         0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f, 0.0f, 1.0f,
+
+        // Left
+        -0.5f, -0.5f,  0.5f, -1.0f,  0.0f,  0.0f, 0.0f, 0.0f,
+        -0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f, 1.0f, 0.0f,
+        -0.5f,  0.5f, -0.5f, -1.0f,  0.0f,  0.0f, 1.0f, 1.0f,
+        -0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f, 0.0f, 1.0f,
+
+        // Top
+        -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f, 0.0f, 0.0f,
+         0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f, 1.0f, 0.0f,
+         0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f, 1.0f, 1.0f,
+        -0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f, 0.0f, 1.0f,
+
+        // Bottom
+        -0.5f,  -0.5f, -0.5f,  0.0f, -1.0f, 0.0f, 0.0f, 0.0f,
+        -0.5f,  -0.5f,  0.5f,  0.0f, -1.0f, 0.0f, 1.0f, 0.0f,
+         0.5f,  -0.5f,  0.5f,  0.0f, -1.0f, 0.0f, 1.0f, 1.0f,
+         0.5f,  -0.5f, -0.5f,  0.0f, -1.0f, 0.0f, 0.0f, 1.0f
+    };
+}
+
+void Cuboid::CreateIndices() {
+    indices = {
+
+        // Back
+        0, 1, 2,
+        0, 2, 3,
+
+        // Right
+        4, 5, 6,
+        4, 6, 7,
+
+        // Front
+        8, 9, 10,
+        8, 10, 11,
+
+        // Left
+        12, 13, 14,
+        12, 14, 15,
+
+        // Top
+        16, 17, 18,
+        16, 18, 19,
+
+        // Bottom
+        20, 21, 22,
+        20, 22, 23
+    };
+}
+
+
+
+Cylinder::Cylinder(unsigned int sectors):
+    sectors(sectors) {
+    CreateCylinder();
+    CreateIndices();
+}
+
+void Cylinder::CreateCylinder() {
+
+    // Top circle's center
+
+    vertices.push_back(0.0f); // Top circle's center
+    vertices.push_back(0.5f);
+    vertices.push_back(0.0f);
+    vertices.push_back(0.0f); // Top center's normal
+    vertices.push_back(1.0f);
+    vertices.push_back(0.0f);
+    vertices.push_back(0.5f); // Texture coordinates
+    vertices.push_back(0.5f);
+
+    // Top circle's circumference
+
+    for (int i = 0; i < sectors + 1; i++) {
+        float theta = i * 360.0f / sectors;
+
+        glm::vec3 coordinates = {
+            1.0f * glm::cos(glm::radians(theta)),
+            0.5f,
+            1.0f * glm::sin(glm::radians(theta))
+        };
+        for (int k = 0; k < 3; k++) { // Vertex coordinates (x, y, z)
+            vertices.push_back(coordinates[k]);
+        }
+
+        vertices.push_back(0.0f);     // Face normals
+        vertices.push_back(1.0f);
+        vertices.push_back(0.0f);
+
+        float u = 0.5f + 0.5f * coordinates.x;
+        float v = 0.5f + 0.5f * coordinates.z;
+        vertices.push_back(u);        // Texture coordinates
+        vertices.push_back(v);
+    }
+
+    // Curved surface top part
+
+    for (int i = 0; i < sectors + 1; i++) {
+        float theta = i * 360.0f / sectors;
+        float u = theta / 360.0f;
+        float v = 1.0f;
+
+        glm::vec3 coordinates = {
+            1.0f * glm::cos(glm::radians(theta)),
+            0.5f,
+            1.0f * glm::sin(glm::radians(theta))
+        };
+        for (int k = 0; k < 3; k++) {       // Vertex coordinates (x, y, z)
+            vertices.push_back(coordinates[k]);
+        }
+
+        vertices.push_back(coordinates.x); // Face normals
+        vertices.push_back(0.0f);
+        vertices.push_back(coordinates.z);
+
+        vertices.push_back(u);              // Texture coordinates
+        vertices.push_back(v);
+    }
+
+    // Curved surface bottom part
+
+    for (int i = 0; i < sectors + 1; i++) {
+        float theta = i * 360.0f / sectors;
+        float u = theta / 360.0f;
+        float v = 0.0f;
+
+        glm::vec3 coordinates = {
+            1.0f * glm::cos(glm::radians(theta)),
+            -0.5f,
+            1.0f * glm::sin(glm::radians(theta))
+        };
+        for (int k = 0; k < 3; k++) {       // Vertex coordinates (x, y, z)
+            vertices.push_back(coordinates[k]);
+        }
+
+        vertices.push_back(coordinates.x); // Face normals
+        vertices.push_back(0.0f);
+        vertices.push_back(coordinates.z);
+
+        vertices.push_back(u);              // Texture coordinates
+        vertices.push_back(v);
+    }
+
+    // Bottom circle's circumference
+
+    for (int i = 0; i < sectors + 1; i++) {
+        float theta = i * 360.0f / sectors;
+
+        glm::vec3 coordinates = {
+            1.0f * glm::cos(glm::radians(theta)),
+            -0.5f,
+            1.0f * glm::sin(glm::radians(theta))
+        };
+        for (int k = 0; k < 3; k++) { // Vertex coordinates (x, y, z)
+            vertices.push_back(coordinates[k]);
+        }
+
+        vertices.push_back(0.0f);     // Face normals
+        vertices.push_back(-1.0f);
+        vertices.push_back(0.0f);
+
+        float u = 0.5f + 0.5f * coordinates.x;
+        float v = 0.5f + 0.5f * coordinates.z;
+        vertices.push_back(u);        // Texture coordinates
+        vertices.push_back(v);
+    }
+
+    // Bottom circle's center
+
+    vertices.push_back(0.0f); // Bottom circle's center
+    vertices.push_back(-0.5f);
+    vertices.push_back(0.0f);
+    vertices.push_back(0.0f); // Bottom center's normal
+    vertices.push_back(-1.0f);
+    vertices.push_back(0.0f);
+    vertices.push_back(0.5f); // Texture coordinates
+    vertices.push_back(0.5f);
+}
+
+void Cylinder::CreateIndices() {
+
+    // Top circle
+
+    for (int i = 1; i < sectors + 1; i++) {
+        indices.push_back(0);
+        indices.push_back(i);
+        indices.push_back(i + 1);
+    }
+
+    // Curved surface
+
+    for (int i = 1; i < sectors + 1; i++) {
+        indices.push_back(1 + sectors + 1 + i);
+        indices.push_back(1 + sectors + 1 + i + 1);
+        indices.push_back(1 + (sectors + 1) * 2 + i);
+
+        indices.push_back(1 + sectors + 1 + i + 1);
+        indices.push_back(1 + (sectors + 1) * 2 + i);
+        indices.push_back(1 + (sectors + 1) * 2 + i + 1);
+    }
+
+    // Bottom circle 
+
+    for (int i = 1; i < sectors + 1; i++) {
+        indices.push_back(1 + (sectors + 1) * 3 + i);
+        indices.push_back(1 + (sectors + 1) * 3 + i + 1);
+        indices.push_back(1 + (sectors + 1) * 4 + 1);
+    }
+}
+
+
+
+Cone::Cone(unsigned int sectors):
+    sectors(sectors) {
+    CreateCone();
+    CreateIndices();
+}
+
+void Cone::CreateCone() { // Note that the cone's origin is on it's center of mass.
+    
+    // Apex. Note: The apex is duplicated for each point of the base as the normal at the apex is not well defined.
+
+    for (int i = 0; i < sectors; i++) {
+        float theta = i * 360.0f / sectors;
+
+        vertices.push_back(0.0f); // Coordinates
+        vertices.push_back(0.75f);
+        vertices.push_back(0.0f);
+
+        glm::vec3 vertex_normal = glm::normalize(
+            glm::vec3(
+                1.0f * glm::cos(glm::radians(theta)),
+                1.0f,
+                1.0f * glm::sin(glm::radians(theta))
+            )
+        );
+        for (int k = 0; k < 3; k++) {
+            vertices.push_back(vertex_normal[k]);
+        }
+
+        vertices.push_back(0.5f); // Texture coordinates
+        vertices.push_back(0.5f);
+    }
+
+    // Curved surface
+
+    for (int i = 0; i < sectors + 1; i++) {
+        float theta = i * 360.0f / sectors;
+
+        glm::vec3 coordinates = {
+            1.0f * glm::cos(glm::radians(theta)),
+            -0.25f,
+            1.0f * glm::sin(glm::radians(theta))
+        };
+        for (int k = 0; k < 3; k++) {       // Vertex coordinates (x, y, z)
+            vertices.push_back(coordinates[k]);
+        }
+
+        glm::vec3 vertex_normal = glm::normalize(
+            glm::vec3(
+                coordinates.x,
+                1.0f,
+                coordinates.z
+            )
+        );
+        for (int k = 0; k < 3; k++) {       // Normal
+            vertices.push_back(vertex_normal[k]);
+        }
+
+        float u = 0.5f + 0.5 * coordinates.x;
+        float v = 0.5f + 0.5 * coordinates.z;
+        vertices.push_back(u);              // Texture coordinates
+        vertices.push_back(v);
+    }
+
+    // Bottom circle circumference
+
+    for (int i = 0; i < sectors + 1; i++) {
+        float theta = i * 360.0f / sectors;
+
+        glm::vec3 coordinates = {
+            1.0f * glm::cos(glm::radians(theta)),
+            -0.25f,
+            1.0f * glm::sin(glm::radians(theta))
+        };
+        for (int k = 0; k < 3; k++) {       // Vertex coordinates (x, y, z)
+            vertices.push_back(coordinates[k]);
+        }
+
+        vertices.push_back(0.0f);
+        vertices.push_back(-1.0f);
+        vertices.push_back(0.0f);
+
+        float u = 0.5f + 0.5 * coordinates.x;
+        float v = 0.5f + 0.5 * coordinates.z;
+        vertices.push_back(u);              // Texture coordinates
+        vertices.push_back(v);
+    }
+
+    // Bottom circle center
+
+    vertices.push_back(0.0f); // Coordinates
+    vertices.push_back(-0.25f);
+    vertices.push_back(0.0f);
+    vertices.push_back(0.0f); // Normal
+    vertices.push_back(-1.0f);
+    vertices.push_back(0.0f);
+    vertices.push_back(0.5f); // Texture coordinates
+    vertices.push_back(0.5f);
+
+}
+
+void Cone::CreateIndices() {
+
+    // Curved surface
+
+    for (int i = 0; i < sectors; i++) {
+        indices.push_back(i);
+        indices.push_back(sectors + i);
+        indices.push_back(sectors + i + 1);
+    }
+
+    // Bottom circle
+
+    for (int i = 0; i < sectors + 1; i++) { 
+        indices.push_back(sectors * 2 + 1 + i);
+        indices.push_back(sectors * 2 + 1 + i + 1);
+        indices.push_back(sectors * 3 + 2);
+    }
+}
 
 
 // float vertices[] = {

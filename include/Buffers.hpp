@@ -78,3 +78,18 @@ class EBO {
 
         void Delete();
 };
+
+
+
+// Making a container class to neatly hold the buffers and VAOs.
+
+class BufferContainer {
+    public:
+        VAO vao;
+        VBO vbo;
+        EBO ebo;
+
+        void ConfigPosNormUV(Mesh& data);
+        
+        void Delete();
+};

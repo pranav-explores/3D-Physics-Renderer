@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Mesh.hpp"
-#include "Image.hpp"
+#include "Texture.hpp"
+#include "Buffers.hpp"
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
@@ -11,9 +12,11 @@
 
 class Body {
     public:
+        Mesh& mesh;
+        BufferContainer& buffer_container;
+
         glm::vec4 color;
-        const Mesh& mesh;
-        const Image* image;
+        Texture* texture;
         
         glm::mat4 model;
 
@@ -27,12 +30,13 @@ class Body {
         glm::vec3 ang_vel;
         glm::vec3 ang_acc;
 
-        const bool hasTexture;
+        bool hasTexture;
 
         Body(
-            const Mesh& mesh,
-            glm::vec4 color = {1.0f, 1.0f, 1.0f, 1.0f},
-            float radius = 1.0f, 
+            Mesh& mesh,
+            BufferContainer& buffer_container,
+            glm::vec4 color,
+            float radius = 1.0f,
             float mass = 1.0f,
             glm::vec3 initial_pos = {0.0f, 0.0f, -5.0f},
             glm::vec3 initial_vel = {0.0f, 0.0f, 0.0f},
@@ -43,9 +47,10 @@ class Body {
         );
 
         Body(
-            const Mesh& mesh,
-            const Image* image,
-            float radius = 1.0f, 
+            Mesh& mesh,
+           BufferContainer& buffer_container,
+            Texture* texture,
+            float radius = 1.0f,
             float mass = 1.0f,
             glm::vec3 initial_pos = {0.0f, 0.0f, -5.0f},
             glm::vec3 initial_vel = {0.0f, 0.0f, 0.0f},

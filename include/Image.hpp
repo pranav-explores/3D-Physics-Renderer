@@ -13,5 +13,7 @@ class Image {
 
         Image(const char* filename, int desired_channels_count = 4);
 
+        ~Image();
+
         void Delete();
 };

@@ -94,3 +94,47 @@ void EBO::Unbind() {
 void EBO::Delete() {
     glDeleteBuffers(1, &ID);
 }
+
+
+
+// Making a container class to neatly hold the buffers and VAOs.
+
+void BufferContainer::ConfigPosNormUV(Mesh& data) {
+    vao.Bind();
+
+    vbo.Bind();
+    vbo.PutData(data);
+
+    vao.ConfigureAttribute(
+        0,
+        3,
+        8 * sizeof(float),
+        0
+    );
+    vao.ConfigureAttribute(
+        1,
+        3,
+        8 * sizeof(float),
+        3 * sizeof(float)
+    );
+    vao.ConfigureAttribute(
+        2,
+        2,
+        8 * sizeof(float),
+        6 * sizeof(float)
+    );
+    vao.EnableAttributes({0, 1, 2});
+
+    ebo.Bind();
+    ebo.PutData(data);
+
+    vao.Unbind();
+    vbo.Unbind();
+    ebo.Unbind();
+}
+
+void BufferContainer::Delete() {
+    vao.Delete();
+    vbo.Delete();
+    ebo.Delete();
+}

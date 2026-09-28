@@ -18,6 +18,7 @@ add_executable(3DPhysicsRenderer
     src/Light.cpp
     src/Texture.cpp
     src/Image.cpp
+    src/Arrow.cpp
 )
 
 target_include_directories(3DPhysicsRenderer PRIVATE

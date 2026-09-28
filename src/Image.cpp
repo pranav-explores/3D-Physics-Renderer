@@ -17,6 +17,10 @@ Image::Image(const char* filename, int desired_channels_count) {
     }
 }
 
+Image::~Image() {
+    Delete();
+}
+
 void Image::Delete() {
     stbi_image_free(data);
 }

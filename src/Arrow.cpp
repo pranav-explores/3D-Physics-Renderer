@@ -28,7 +28,11 @@ Arrow::Arrow(
     target_body(nullptr),
     target_vector(nullptr),
     null_vector(false),
-    hasTexture(false) {}
+    has_texture(false),
+    head_model(1.0f),
+    head_normal_model(1.0f),
+    tail_model(1.0f),
+    tail_normal_model(1.0f) {}
 
 void Arrow::UpdateModelMatrix() {
     float target_vector_magnitude = glm::length(*target_vector);
@@ -59,15 +63,6 @@ void Arrow::UpdateModelMatrix() {
 
         float tail_length = target_vector_magnitude * scale_factor;
 
-        tail_model = (
-            glm::translate(glm::mat4(1.0f), target_body->pos + (target_body->radius) * to)
-            *
-            rotation
-            *
-            glm::translate(glm::mat4(1.0f), glm::vec3({0.0f, 0.5f * tail_scale.y * tail_length, 0.0f})) // Adjusting the pos because it was originally center of its COM.
-            *
-            glm::scale(glm::mat4(1.0f), tail_scale * glm::vec3({1.0f, tail_length, 1.0f}))
-        );
         head_model = (
             glm::translate(glm::mat4(1.0f), target_body->pos + (target_body->radius) * to)
             *
@@ -77,5 +72,19 @@ void Arrow::UpdateModelMatrix() {
             *                                                                                                    // Also adding the tail's offset.
             glm::scale(glm::mat4(1.0f), head_scale)
         );
+
+        head_normal_model = glm::transpose(glm::inverse(head_model));
+
+        tail_model = (
+            glm::translate(glm::mat4(1.0f), target_body->pos + (target_body->radius) * to)
+            *
+            rotation
+            *
+            glm::translate(glm::mat4(1.0f), glm::vec3({0.0f, 0.5f * tail_scale.y * tail_length, 0.0f})) // Adjusting the pos because it was originally center of its COM.
+            *
+            glm::scale(glm::mat4(1.0f), tail_scale * glm::vec3({1.0f, tail_length, 1.0f}))
+        );
+
+        tail_normal_model = glm::transpose(glm::inverse(tail_model));
     }
 }

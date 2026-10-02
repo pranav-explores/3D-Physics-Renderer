@@ -62,9 +62,9 @@ void Camera::MoveDown(float dt) {
 void Camera::Rotate() {
     pitch = glm::clamp(pitch, -89.9f, 89.9f);
 
-    front.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+    front.x = cos(glm::radians(pitch)) * sin(glm::radians(yaw));
     front.y = sin(glm::radians(pitch));
-    front.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+    front.z = cos(glm::radians(pitch)) * cos(glm::radians(yaw));
 }
 
 void Camera::CheckInput(float dt) {
@@ -88,7 +88,7 @@ void Camera::CheckInput(float dt) {
     }
     if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right)) {
         sf::Vector2i mouse_pos_change = sf::Mouse::getPosition() - prev_mouse_pos;
-        yaw += mouse_pos_change.x * mouse_sensitivity;
+        yaw += -mouse_pos_change.x * mouse_sensitivity;
         pitch += -mouse_pos_change.y * mouse_sensitivity;
 
         Rotate();

@@ -9,7 +9,7 @@
 extern float G;
 extern glm::vec3 world_acc;
 extern float restitution;
-extern float coeff_friction;
+extern float coeff_friction_max;
 
 void UpdatePosVelAcc(std::vector<Body>& Bodies, float dt);
 

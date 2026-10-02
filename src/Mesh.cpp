@@ -44,9 +44,9 @@ void Sphere::CreateSphere() { // Note: The starting and ending vertices of a sta
             float u = theta / 360.0f;
 
             glm::vec3 coordinates = {
-                1.0f * glm::sin(glm::radians(phi)) * glm::cos(glm::radians(theta)),
+                1.0f * glm::sin(glm::radians(phi)) * glm::sin(glm::radians(theta)),
                 1.0f * glm::cos(glm::radians(phi)),
-                1.0f * glm::sin(glm::radians(phi)) * glm::sin(glm::radians(theta))
+                1.0f * glm::sin(glm::radians(phi)) * glm::cos(glm::radians(theta))
             };
             for (int k = 0; k < 3; k++) { // Vertex coordinates (x, y, z)
                 vertices.push_back(coordinates[k]);
@@ -221,9 +221,9 @@ void Cylinder::CreateCylinder() {
         float theta = i * 360.0f / sectors;
 
         glm::vec3 coordinates = {
-            1.0f * glm::cos(glm::radians(theta)),
+            1.0f * glm::sin(glm::radians(theta)),
             0.5f,
-            1.0f * glm::sin(glm::radians(theta))
+            1.0f * glm::cos(glm::radians(theta))
         };
         for (int k = 0; k < 3; k++) { // Vertex coordinates (x, y, z)
             vertices.push_back(coordinates[k]);
@@ -247,9 +247,9 @@ void Cylinder::CreateCylinder() {
         float v = 1.0f;
 
         glm::vec3 coordinates = {
-            1.0f * glm::cos(glm::radians(theta)),
+            1.0f * glm::sin(glm::radians(theta)),
             0.5f,
-            1.0f * glm::sin(glm::radians(theta))
+            1.0f * glm::cos(glm::radians(theta))
         };
         for (int k = 0; k < 3; k++) {       // Vertex coordinates (x, y, z)
             vertices.push_back(coordinates[k]);
@@ -271,9 +271,9 @@ void Cylinder::CreateCylinder() {
         float v = 0.0f;
 
         glm::vec3 coordinates = {
-            1.0f * glm::cos(glm::radians(theta)),
+            1.0f * glm::sin(glm::radians(theta)),
             -0.5f,
-            1.0f * glm::sin(glm::radians(theta))
+            1.0f * glm::cos(glm::radians(theta))
         };
         for (int k = 0; k < 3; k++) {       // Vertex coordinates (x, y, z)
             vertices.push_back(coordinates[k]);
@@ -293,9 +293,9 @@ void Cylinder::CreateCylinder() {
         float theta = i * 360.0f / sectors;
 
         glm::vec3 coordinates = {
-            1.0f * glm::cos(glm::radians(theta)),
+            1.0f * glm::sin(glm::radians(theta)),
             -0.5f,
-            1.0f * glm::sin(glm::radians(theta))
+            1.0f * glm::cos(glm::radians(theta))
         };
         for (int k = 0; k < 3; k++) { // Vertex coordinates (x, y, z)
             vertices.push_back(coordinates[k]);
@@ -336,21 +336,21 @@ void Cylinder::CreateIndices() {
     // Curved surface
 
     for (int i = 1; i < sectors + 1; i++) {
-        indices.push_back(1 + sectors + 1 + i);
-        indices.push_back(1 + sectors + 1 + i + 1);
-        indices.push_back(1 + (sectors + 1) * 2 + i);
+        indices.push_back(sectors + 1 + i);
+        indices.push_back(sectors + 1 + i + 1);
+        indices.push_back((sectors + 1) * 2 + i);
 
-        indices.push_back(1 + sectors + 1 + i + 1);
-        indices.push_back(1 + (sectors + 1) * 2 + i);
-        indices.push_back(1 + (sectors + 1) * 2 + i + 1);
+        indices.push_back(sectors + 1 + i + 1);
+        indices.push_back((sectors + 1) * 2 + i);
+        indices.push_back((sectors + 1) * 2 + i + 1);
     }
 
     // Bottom circle 
 
     for (int i = 1; i < sectors + 1; i++) {
-        indices.push_back(1 + (sectors + 1) * 3 + i);
-        indices.push_back(1 + (sectors + 1) * 3 + i + 1);
-        indices.push_back(1 + (sectors + 1) * 4 + 1);
+        indices.push_back((sectors + 1) * 3 + i);
+        indices.push_back((sectors + 1) * 3 + i + 1);
+        indices.push_back((sectors + 1) * 4 + 1);
     }
 }
 
@@ -375,9 +375,9 @@ void Cone::CreateCone() { // Note that the cone's origin is on it's center of ma
 
         glm::vec3 vertex_normal = glm::normalize(
             glm::vec3(
-                1.0f * glm::cos(glm::radians(theta)),
+                1.0f * glm::sin(glm::radians(theta)),
                 1.0f,
-                1.0f * glm::sin(glm::radians(theta))
+                1.0f * glm::cos(glm::radians(theta))
             )
         );
         for (int k = 0; k < 3; k++) {
@@ -394,9 +394,9 @@ void Cone::CreateCone() { // Note that the cone's origin is on it's center of ma
         float theta = i * 360.0f / sectors;
 
         glm::vec3 coordinates = {
-            1.0f * glm::cos(glm::radians(theta)),
+            1.0f * glm::sin(glm::radians(theta)),
             -0.25f,
-            1.0f * glm::sin(glm::radians(theta))
+            1.0f * glm::cos(glm::radians(theta))
         };
         for (int k = 0; k < 3; k++) {       // Vertex coordinates (x, y, z)
             vertices.push_back(coordinates[k]);
@@ -425,9 +425,9 @@ void Cone::CreateCone() { // Note that the cone's origin is on it's center of ma
         float theta = i * 360.0f / sectors;
 
         glm::vec3 coordinates = {
-            1.0f * glm::cos(glm::radians(theta)),
+            1.0f * glm::sin(glm::radians(theta)),
             -0.25f,
-            1.0f * glm::sin(glm::radians(theta))
+            1.0f * glm::cos(glm::radians(theta))
         };
         for (int k = 0; k < 3; k++) {       // Vertex coordinates (x, y, z)
             vertices.push_back(coordinates[k]);

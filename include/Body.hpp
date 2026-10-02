@@ -19,6 +19,8 @@ class Body {
         Texture* texture;
         
         glm::mat4 model;
+        glm::mat3 normal_model; // Normals need to transform aswell as the body won't be aligned with
+        //  it's normals after its transformation. it's mat3 cause normals don't need translation.
 
         float radius;
         float mass;
@@ -30,7 +32,7 @@ class Body {
         glm::vec3 ang_vel;
         glm::vec3 ang_acc;
 
-        bool hasTexture;
+        bool has_texture;
 
         Body(
             Mesh& mesh,

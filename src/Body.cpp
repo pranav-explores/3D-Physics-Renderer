@@ -31,9 +31,10 @@ Body::Body(
     ang_vel(initial_ang_vel),
     ang_acc(initial_ang_acc),
     model(1.0f),
+    normal_model(1.0f),
     moment_of_inertia(1.0f),
     texture(nullptr),
-    hasTexture(false) {
+    has_texture(false) {
         CalculateMOI();
         UpdateModelMatrix();
     }
@@ -63,9 +64,10 @@ Body::Body(
     ang_vel(initial_ang_vel),
     ang_acc(initial_ang_acc),
     model(1.0f),
+    normal_model(1.0f),
     moment_of_inertia(1.0f),
     color(glm::vec4({1.0f, 1.0f, 1.0f, 1.0f})),
-    hasTexture(true) {
+    has_texture(true) {
         CalculateMOI();
         UpdateModelMatrix();
     }
@@ -78,6 +80,8 @@ void Body::UpdateModelMatrix() {
         *
         glm::scale(glm::mat4(1.0f), glm::vec3(radius))
     );
+
+    normal_model = glm::transpose(glm::inverse(model));
 }
     
 void Body::CalculateMOI() {

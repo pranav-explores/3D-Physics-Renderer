@@ -21,16 +21,20 @@ class Arrow {
         bool visibility;
 
         glm::mat4 head_model;
+        glm::mat3 head_normal_model; // Normals need to transform aswell as the body won't be aligned with
+        //  it's normals after its transformation. it's mat3 cause normals don't need translation.
         glm::vec3 head_scale;
         glm::mat4 tail_model;
         glm::vec3 tail_scale;
+        glm::mat3 tail_normal_model; // Normals need to transform aswell as the body won't be aligned with
+        //  it's normals after its transformation. it's mat3 cause normals don't need translation.
 
         Body* target_body;
         glm::vec3* target_vector;
         bool null_vector;
         float scale_factor;
 
-        bool hasTexture;
+        bool has_texture;
 
         Arrow(
             Mesh& head_mesh,

@@ -7,7 +7,7 @@
 
 // Vertex Shader Source
 
-const char* VertexShaderSource = R"(
+const char* LitVertexShaderSource = R"(
 #version 330 core
 
 layout (location = 0) in vec3 position;
@@ -15,6 +15,7 @@ layout (location = 1) in vec3 normal;
 layout (location = 2) in vec2 texCoord;
 
 uniform mat4 model;
+uniform mat3 normalModel;
 uniform mat4 view;
 uniform mat4 proj;
 
@@ -26,7 +27,7 @@ void main() {
     vec4 worldPos = model * vec4(position, 1.0);
     gl_Position = proj * view * worldPos;
 
-    VertexNormal = normal;
+    VertexNormal = normalModel * normal; // Normals need to transform aswell as the body won't be aligned with its normals after its transformation.
     VertexWorldPos = worldPos.xyz; // Makes it into a 3D vector instead of 4D
 
     VertexTexCoord = texCoord;
@@ -37,7 +38,7 @@ void main() {
 
 // Fragment Shader Source
 
-const char* FragmentShaderSource = R"(
+const char* LitFragmentShaderSource = R"(
 #version 330 core
 
 uniform float AmbientLightIntensity;
@@ -78,7 +79,7 @@ void main() {
 
 
 
-const char* LightVertexSource = R"(
+const char* UnlitVertexShaderSource = R"(
 #version 330 core
 
 layout (location = 0) in vec3 LightPos;
@@ -94,7 +95,7 @@ void main() {
 
 
 
-const char* LightFragmentSource = R"(
+const char* UnlitFragmentShaderSource = R"(
 #version 330 core
 
 uniform vec4 LightColor;
@@ -210,6 +211,10 @@ void ShaderProgram::Deactivate() {
 
 void ShaderProgram::UniformMat4(const GLchar* shader_variable_name, const glm::mat4& program_variable) {
     glUniformMatrix4fv(glGetUniformLocation(ID, shader_variable_name), 1, GL_FALSE, glm::value_ptr(program_variable));
+}
+
+void ShaderProgram::UniformMat3(const GLchar* shader_variable_name, const glm::mat3& program_variable)  {
+    glUniformMatrix3fv(glGetUniformLocation(ID, shader_variable_name), 1, GL_FALSE, glm::value_ptr(program_variable));
 }
 
 void ShaderProgram::UniformVec4(const GLchar* shader_variable_name, const glm::vec4& program_variable) {

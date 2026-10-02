@@ -9,10 +9,10 @@
 
 // Labelling the source code.
 
-extern const char* VertexShaderSource;
-extern const char* FragmentShaderSource;
-extern const char* LightVertexSource;
-extern const char* LightFragmentSource;
+extern const char* LitVertexShaderSource;
+extern const char* LitFragmentShaderSource;
+extern const char* UnlitVertexShaderSource;
+extern const char* UnlitFragmentShaderSource;
 
 
 
@@ -80,6 +80,8 @@ class ShaderProgram {
         void Deactivate();
 
         void UniformMat4(const GLchar* shader_variable_name, const glm::mat4& program_variable);
+
+        void UniformMat3(const GLchar* shader_variable_name, const glm::mat3& program_variable);
 
         void UniformVec4(const GLchar* shader_variable_name, const glm::vec4& program_variable);
 

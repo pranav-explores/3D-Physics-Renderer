@@ -16,7 +16,8 @@ Light::Light(
     color(color),
     radius(radius),
     pos(pos),
-    model(1.0f) {
+    model(1.0f),
+    normal_model(1.0f) {
         UpdateModelMatrix();
     }
 
@@ -28,4 +29,6 @@ void Light::UpdateModelMatrix() {
         *
         glm::scale(glm::mat4(1.0f), glm::vec3(radius))
     );
+
+    normal_model = glm::transpose(glm::inverse(model));
 }

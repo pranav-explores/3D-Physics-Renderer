@@ -33,7 +33,7 @@ class Camera {
             unsigned int height,
             glm::vec3 pos = {0.0f, 0.0f, 5.0f}, 
             glm::vec3 up = {0.0f, 1.0f, 0.0f},
-            float yaw = -90.0f,
+            float yaw = 180.0f,
             float pitch = 0.0f
         );
 

@@ -94,9 +94,9 @@ int main() {
     Camera camera(width, height);
 
     std::vector Bodies = {
-        Body(sphere20_20, sphere20_20set, {0.2f, 0.8f, 0.4f, 1.0f}, 10.0f, 1.0f, {-25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, -50.0f}),
-        Body(sphere20_20, sphere20_20set, {0.7f, 0.1f, 0.8f, 1.0f}, 10.0f, 1.0f, {25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, 50.0f}),
-        // Body(sphere20_20, sphere20_20vao, &earthTexture, 5.0f, 0.5f, {0.0f, 0.0f, -75.0f}, {0.0f, 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f})
+        // Body(sphere20_20, sphere20_20set, {0.2f, 0.8f, 0.4f, 1.0f}, 10.0f, 1.0f, {-25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, -50.0f}),
+        // Body(sphere20_20, sphere20_20set, {0.7f, 0.1f, 0.8f, 1.0f}, 10.0f, 1.0f, {25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, 50.0f}),
+        Body(sphere20_20, sphere20_20set, &earthTexture, 5.0f, 0.5f, {0.0f, 0.0f, -75.0f}, {0.0f, 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f})
     };
 
 
@@ -117,19 +117,19 @@ int main() {
     // Creating the shaders.
 
     VertexShader vertexShader;
-    vertexShader.CreateImmediately(VertexShaderSource);
+    vertexShader.CreateImmediately(LitVertexShaderSource);
 
     FragmentShader fragmentShader;
-    fragmentShader.CreateImmediately(FragmentShaderSource);
+    fragmentShader.CreateImmediately(LitFragmentShaderSource);
 
     ShaderProgram shaderProgram;
     shaderProgram.CreateImmediately(vertexShader.GetID(), fragmentShader.GetID());
 
     VertexShader lightVertexShader;
-    lightVertexShader.CreateImmediately(LightVertexSource);
+    lightVertexShader.CreateImmediately(UnlitVertexShaderSource);
 
     FragmentShader lightFragmentShader;
-    lightFragmentShader.CreateImmediately(LightFragmentSource);
+    lightFragmentShader.CreateImmediately(UnlitFragmentShaderSource);
 
     ShaderProgram lightShaderProgram;
     lightShaderProgram.CreateImmediately(lightVertexShader.GetID(), lightFragmentShader.GetID());
@@ -150,6 +150,7 @@ int main() {
     lightShaderProgram.Activate();
 
     lightShaderProgram.UniformMat4("model", light.model);
+    lightShaderProgram.UniformMat3("normalModel", light.normal_model);
     lightShaderProgram.UniformVec3("LightPos", light.pos);
     lightShaderProgram.UniformVec4("LightColor", light.color);
 
@@ -257,15 +258,16 @@ int main() {
             // Binding the VAO and texture of the object.
 
             body1.buffer_container.vao.Bind();
-            if (body1.hasTexture == true) {
+            if (body1.has_texture == true) {
                 body1.texture->Bind();
             }
 
             // Updating the uniform model variable.
 
             shaderProgram.UniformMat4("model", body1.model);
+            shaderProgram.UniformMat3("normalModel", body1.normal_model);
             shaderProgram.UniformVec4("ObjectColor", body1.color);
-            shaderProgram.UniformBool("HasTexture", body1.hasTexture);
+            shaderProgram.UniformBool("HasTexture", body1.has_texture);
 
             // Drawing obj into the back frame buffer.
 
@@ -295,17 +297,19 @@ int main() {
                     arrow.UpdateModelMatrix();
 
                     shaderProgram.UniformVec4("ObjectColor", arrow.color);
-                    shaderProgram.UniformBool("HasTexture", arrow.hasTexture);
+                    shaderProgram.UniformBool("HasTexture", arrow.has_texture);
 
                     arrow.head_buffer_container.vao.Bind();
 
                     shaderProgram.UniformMat4("model", arrow.head_model);
+                    shaderProgram.UniformMat3("normalModel", arrow.head_normal_model);
 
                     glDrawElements(GL_TRIANGLES, arrow.head_mesh.indices.size(), GL_UNSIGNED_INT, 0);
 
                     arrow.tail_buffer_container.vao.Bind();
 
                     shaderProgram.UniformMat4("model", arrow.tail_model);
+                    shaderProgram.UniformMat4("normalModel", arrow.tail_normal_model);
 
                     glDrawElements(GL_TRIANGLES, arrow.tail_mesh.indices.size(), GL_UNSIGNED_INT, 0);
                 }

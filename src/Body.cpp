@@ -34,7 +34,11 @@ Body::Body(
     normal_model(1.0f),
     moment_of_inertia(1.0f),
     texture(nullptr),
-    has_texture(false) {
+    has_texture(false),
+    show_vel(false),
+    show_acc(false),
+    show_ang_vel(false),
+    show_ang_acc(false) {
         CalculateMOI();
         UpdateModelMatrix();
     }
@@ -67,7 +71,11 @@ Body::Body(
     normal_model(1.0f),
     moment_of_inertia(1.0f),
     color(glm::vec4({1.0f, 1.0f, 1.0f, 1.0f})),
-    has_texture(true) {
+    has_texture(true),
+    show_vel(false),
+    show_acc(false),
+    show_ang_vel(false),
+    show_ang_acc(false) {
         CalculateMOI();
         UpdateModelMatrix();
     }

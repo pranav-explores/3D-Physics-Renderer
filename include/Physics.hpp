@@ -19,4 +19,8 @@ void UpdateObjObjGravity(std::vector<Body>& Bodies);
 
 void UpdateObjObjCollisions(std::vector<Body>& Bodies);
 
-void CheckTotalEnergy(std::vector<Body>& Bodies);
+float GetTotalKE(std::vector<Body>& Bodies);
+
+float GetTotalPE(std::vector<Body>& Bodies);
+
+float GetTotalEnergy(float TotalKE, float TotalPE);

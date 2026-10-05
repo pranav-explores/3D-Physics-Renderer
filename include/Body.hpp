@@ -34,6 +34,11 @@ class Body {
 
         bool has_texture;
 
+        bool show_vel;
+        bool show_acc;
+        bool show_ang_vel;
+        bool show_ang_acc;
+
         Body(
             Mesh& mesh,
             BufferContainer& buffer_container,

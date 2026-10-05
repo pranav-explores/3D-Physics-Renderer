@@ -2,13 +2,16 @@
 #include "Body.hpp"
 #include "Buffers.hpp"
 #include "Camera.hpp"
+#include "Graphing.hpp"
 #include "Image.hpp"
 #include "Light.hpp"
 #include "Mesh.hpp"
 #include "Physics.hpp"
 #include "Shaders.hpp"
 #include "Texture.hpp"
+#include "UI.hpp"
 #include <SFML/Window.hpp>
+#include <SFML/Graphics.hpp>
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -17,7 +20,9 @@
 #include <vector>
 #include <iostream>
 #include <algorithm>
-
+#include <imgui.h>
+#include <imgui-SFML.h>
+#include <implot.h>
 
 
 
@@ -36,13 +41,21 @@ int main() {
     unsigned int width = 1920;
     unsigned int height = 1080;
 
-    sf::Window window(sf::VideoMode({width, height}), "3D Renderer");
+    sf::RenderWindow window(sf::VideoMode({width, height}), "3D Renderer");
     
     // Loading OpenGL's functions in an SFML context.
 
-    if (!gladLoadGL((GLADloadfunc)sf::Context::getFunction)) {
+    if (gladLoadGL((GLADloadfunc)sf::Context::getFunction) == false) {
         return 1;
     }
+
+    if (ImGui::SFML::Init(window) == false) {
+        return 1;
+    }
+
+    ImPlot::CreateContext();
+
+    
 
     glEnable(GL_DEPTH_TEST); // Tells OpenGL to consider depth of the Bodies too.
     glViewport(0, 0, width, height); // OpenGL's drawing window.
@@ -58,6 +71,9 @@ int main() {
     bool time_pause = false;
     int frame_count = 0; // Variable for the CheckTotalEnergy function.
     bool render_arrows = true;
+    bool left_click = false;
+    Body* selected_body = nullptr;
+    float elapsed_sim_time = 0.0f;
 
 
 
@@ -94,8 +110,8 @@ int main() {
     Camera camera(width, height);
 
     std::vector Bodies = {
-        // Body(sphere20_20, sphere20_20set, {0.2f, 0.8f, 0.4f, 1.0f}, 10.0f, 1.0f, {-25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, -50.0f}),
-        // Body(sphere20_20, sphere20_20set, {0.7f, 0.1f, 0.8f, 1.0f}, 10.0f, 1.0f, {25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, 50.0f}),
+        Body(sphere20_20, sphere20_20set, {0.2f, 0.8f, 0.4f, 1.0f}, 10.0f, 1.0f, {-25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, -50.0f}),
+        Body(sphere20_20, sphere20_20set, {0.7f, 0.1f, 0.8f, 1.0f}, 10.0f, 1.0f, {25.0f, 0.0f, -50.0f}, {0.0f, 0.0f, 50.0f}),
         Body(sphere20_20, sphere20_20set, &earthTexture, 5.0f, 0.5f, {0.0f, 0.0f, -75.0f}, {0.0f, 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f})
     };
 
@@ -103,7 +119,7 @@ int main() {
 
     //  Lighting Settings
 
-    float ambient_light_intensity = 1.0f;
+    float ambient_light_intensity = 0.2f;
     Light light(sphere20_20, sphere20_20set, {1.0f, 1.0f, 1.0f, 1.0f}, 3.0f, {5.0f, 5.0f, -5.0f});
 
 
@@ -111,6 +127,19 @@ int main() {
     // World Settings
 
     // -> Present in "Physics.hpp".
+
+
+
+    // Graphing variables
+
+    GraphData kinetic_energy("Kinetic");
+    GraphData potential_energy("Potential");
+    GraphData total_energy("Total");
+    std::vector<GraphData*> energy_graph_data_container = {
+        &kinetic_energy,
+        &potential_energy,
+        &total_energy
+    };
     
 
 
@@ -140,7 +169,6 @@ int main() {
 
     shaderProgram.Activate();
 
-    shaderProgram.UniformMat4("proj", camera.proj);
     shaderProgram.UniformFloat("AmbientLightIntensity", ambient_light_intensity);
     shaderProgram.UniformVec3("LightWorldPos", light.pos);
     shaderProgram.UniformVec4("LightColor", light.color);
@@ -164,8 +192,26 @@ int main() {
 
     while (window.isOpen()) {
         while (auto event = window.pollEvent()) {
+            ImGui::SFML::ProcessEvent(window, *event);
+
             if (event->is<sf::Event::Closed>()) {
                 window.close();
+            }
+
+            if (event->is<sf::Event::MouseButtonPressed>()) {
+                auto button = event->getIf<sf::Event::MouseButtonPressed>()->button;
+
+                if (button == sf::Mouse::Button::Left) {
+                    left_click = true;
+                }
+            }
+
+            if (event->is<sf::Event::MouseButtonReleased>()) {
+                auto button = event->getIf<sf::Event::MouseButtonReleased>()->button;
+
+                if (button == sf::Mouse::Button::Left) {
+                    left_click = false;
+                }
             }
 
         // Checking for time-adjustment inputs.
@@ -175,6 +221,8 @@ int main() {
 
                 if (key == sf::Keyboard::Key::P) {
                     time_pause = !time_pause;
+                    selected_body = nullptr;
+                    show_settings_panel = false;
 
                     if (time_pause == true) { // Pause
                         prev_time_scale = time_scale;
@@ -190,9 +238,13 @@ int main() {
         if (time_pause == false) { // Speed up or slow down only if not paused.
             if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RBracket)) { // Speed up
                 time_scale = std::min(time_scale + 0.001f, 2.0f);
+
+                popup_elapsed_time = 0.0f;
             }
             if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LBracket)) { // Slow down
-                time_scale = std::max(time_scale - 0.001f, 0.0f);
+                time_scale = std::max(time_scale - 0.001f, 0.001f);
+
+                popup_elapsed_time = 0.0f;
             }
         }
 
@@ -202,6 +254,7 @@ int main() {
         }                        // this by resetting dt back to 0 so it can run properly the next frame. 0.02 is based on 60fps.
         
         float sim_dt = real_time * time_scale; // This variable is used for updating the positions of the bodies. We don't use real_time for updating.
+        elapsed_sim_time += sim_dt;
 
 
 
@@ -213,11 +266,11 @@ int main() {
 
         UpdateObjObjCollisions(Bodies);
 
-        if (frame_count % 1200 == 0) {
-          CheckTotalEnergy(Bodies);
-          frame_count = 0;
-        }
-        frame_count++;
+        // if (frame_count % 1200 == 0) {
+        //   CheckTotalEnergy(Bodies);
+        //   frame_count = 0;
+        // }
+        // frame_count++;
 
         // Updating the model matrices.
 
@@ -233,15 +286,17 @@ int main() {
 
         camera.CheckInput(real_time);
 
-        // Updating the view matrix.
+        // Updating the view and projection matrices.
 
         camera.UpdateViewMatrix();
+        camera.UpdateProjMatrix();
 
-        // Updating the view matrix uniform in the shader.
+        // Updating the view and projection matrices uniforms in the shader.
 
         shaderProgram.Activate();
 
         shaderProgram.UniformMat4("view", camera.view);
+        shaderProgram.UniformMat4("proj", camera.proj);
         
         
 
@@ -273,9 +328,10 @@ int main() {
 
             glDrawElements(GL_TRIANGLES, body1.mesh.indices.size(), GL_UNSIGNED_INT, 0);
 
-            // Drawing arrows for the attributes of the bodies if render_arrows = true.
+            // Drawing arrows for the attributes of the bodies if render_arrows == true.
 
             if (render_arrows == true) {
+                arrow.target_body = &body1;
                 std::vector<glm::vec3*> target_vectors = {
                     &body1.vel,
                     &body1.acc,
@@ -288,30 +344,38 @@ int main() {
                     {0.75f, 0.4f, 1.0f, 1.0f},
                     {1.0f, 0.3f, 0.55f, 1.0f}
                 };
-                arrow.target_body = &body1;
+                std::vector<bool> vectors_to_draw = {
+                    body1.show_vel,
+                    body1.show_acc,
+                    body1.show_ang_vel,
+                    body1.show_ang_acc
+                };
+
                 
                 for (int i = 0; i < target_vectors.size(); i++) {
-                    arrow.target_vector = target_vectors[i];
-                    arrow.color = colors[i];
+                    if (vectors_to_draw[i] == true) {
+                        arrow.target_vector = target_vectors[i];
+                        arrow.color = colors[i];
 
-                    arrow.UpdateModelMatrix();
+                        arrow.UpdateModelMatrix();
 
-                    shaderProgram.UniformVec4("ObjectColor", arrow.color);
-                    shaderProgram.UniformBool("HasTexture", arrow.has_texture);
+                        shaderProgram.UniformVec4("ObjectColor", arrow.color);
+                        shaderProgram.UniformBool("HasTexture", arrow.has_texture);
 
-                    arrow.head_buffer_container.vao.Bind();
+                        arrow.head_buffer_container.vao.Bind();
 
-                    shaderProgram.UniformMat4("model", arrow.head_model);
-                    shaderProgram.UniformMat3("normalModel", arrow.head_normal_model);
+                        shaderProgram.UniformMat4("model", arrow.head_model);
+                        shaderProgram.UniformMat3("normalModel", arrow.head_normal_model);
 
-                    glDrawElements(GL_TRIANGLES, arrow.head_mesh.indices.size(), GL_UNSIGNED_INT, 0);
+                        glDrawElements(GL_TRIANGLES, arrow.head_mesh.indices.size(), GL_UNSIGNED_INT, 0);
 
-                    arrow.tail_buffer_container.vao.Bind();
+                        arrow.tail_buffer_container.vao.Bind();
 
-                    shaderProgram.UniformMat4("model", arrow.tail_model);
-                    shaderProgram.UniformMat4("normalModel", arrow.tail_normal_model);
+                        shaderProgram.UniformMat4("model", arrow.tail_model);
+                        shaderProgram.UniformMat3("normalModel", arrow.tail_normal_model);
 
-                    glDrawElements(GL_TRIANGLES, arrow.tail_mesh.indices.size(), GL_UNSIGNED_INT, 0);
+                        glDrawElements(GL_TRIANGLES, arrow.tail_mesh.indices.size(), GL_UNSIGNED_INT, 0);
+                    }
                 }
             }            
         }
@@ -325,12 +389,108 @@ int main() {
 
         glDrawElements(GL_TRIANGLES, light.mesh.indices.size(), GL_UNSIGNED_INT, 0);
 
+        light.buffer_container.vao.Unbind();
+
+
+
+        // UI
+
+        ImGui::SFML::Update(window, sf::seconds(real_time + 0.0001));
+
+        if (time_pause == true) {
+            DrawPaused(width, height);
+        }
+
+        if (time_pause == false) {
+            if (popup_elapsed_time < popup_duration) {
+                popup_elapsed_time += real_time;
+
+                DrawTimeScale(time_scale, width, height);
+            }
+        }
+
+        if ((left_click == true) and (ImGui::GetIO().WantCaptureMouse == false) and (show_settings_panel == false)) { // Checking if a body is selected, i.e left click if pressed when a body is at the center of the screen.
+            left_click = false;                                                                                       // ImGui::GetIO().WantCaptureMouse is used so that clicking on a panel doesn't deselect the body.
+
+            float smallest_poi_dist = camera.far_plane;
+            selected_body = nullptr;
+
+            for (int i = 0; i < Bodies.size(); i++) {
+                Body& body1 = Bodies[i];
+
+                float perpendicular_dist = glm::length(glm::cross((body1.pos - camera.pos), camera.front));
+
+                if (perpendicular_dist < body1.radius) {
+
+                    float along_ray = glm::dot(body1.pos - camera.pos, camera.front);
+                    float inside_dist = glm::sqrt(body1.radius * body1.radius - perpendicular_dist * perpendicular_dist);
+                    float poi_dist = along_ray - inside_dist;
+
+                    if (((poi_dist > camera.near_plane)) and (poi_dist < smallest_poi_dist)) {
+                        smallest_poi_dist = poi_dist;
+                        selected_body = &body1;
+                    }
+                }
+            }
+
+            if (selected_body != nullptr) { // Pause if body is selected.
+                time_pause = true;
+
+                if (time_scale != 0.0f) {
+                    prev_time_scale = time_scale;
+                    time_scale = 0.0f;
+                }
+            }
+        }
+
+        if ((selected_body != nullptr) and (show_settings_panel == false)) {
+            DrawSelectedBodyUI(selected_body, width, height);
+        }
+
+        DrawSettingsButton(width, height);
+        if (show_settings_panel == true) {
+            time_pause = true; // Pause if settings is opened.
+
+            if (time_scale != 0.0f) {
+                prev_time_scale = time_scale;
+                time_scale = 0.0f;
+            }
+
+            DrawSettingsPanel(&camera, &render_arrows, width, height);
+        }
+
+        
+
+        // Graphs
+
+        if (time_pause == false) {
+            if (frame_count % 360 == 0) {
+                float TotalKE = GetTotalKE(Bodies);
+                float TotalPE = GetTotalPE(Bodies);
+                float TotalEnergy = GetTotalEnergy(TotalKE, TotalPE);
+
+                energy_graph_data_container[0]->AddData(elapsed_sim_time, TotalKE);
+                energy_graph_data_container[1]->AddData(elapsed_sim_time, TotalPE);
+                energy_graph_data_container[2]->AddData(elapsed_sim_time, TotalEnergy);
+
+                frame_count = 0;
+            }
+            frame_count++;
+        }
+
+        DrawGraph("Energy vs Time", energy_graph_data_container, "Time", "Energy");
+
+        ImGui::SFML::Render(window);
+
 
 
         // Displaying the frame by switching the front and back frame buffers.
 
         window.display();
     }
+
+    ImPlot::DestroyContext();
+    ImGui::SFML::Shutdown();
 
     // Deleting to keep it clean.
 

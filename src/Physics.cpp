@@ -13,7 +13,7 @@
 glm::vec3 world_acc = {0.0f, 0.0f, 0.0f};
 float G = 25.0e4f;
 float restitution = 1.0f;
-float coeff_friction_max = 0.1f;
+float coeff_friction_max = 0.0f;
 
 
 
@@ -198,16 +198,25 @@ void UpdateObjObjCollisions(std::vector<Body>& Bodies) {
     }
 }
 
-// Checking if the sum of their kinetic energies stays constant, provided there is no gravity.
+// Checking if the sum of their kinetic energies and potential energies stays constant.
 
-void CheckTotalEnergy(std::vector<Body>& Bodies) {
+float GetTotalKE(std::vector<Body>& Bodies) {
     float TotalKE = 0.0f;
-    float TotalPE = 0.0f;
 
     for (int i = 0; i < Bodies.size(); i++) {
         const Body& body1 = Bodies[i];
         TotalKE += 0.5f * (body1.mass) * (body1.vel.x * body1.vel.x + body1.vel.y * body1.vel.y + body1.vel.z * body1.vel.z); // Translational
         TotalKE += 0.5f * (body1.moment_of_inertia) * (body1.ang_vel.x * body1.ang_vel.x + body1.ang_vel.y * body1.ang_vel.y + body1.ang_vel.z * body1.ang_vel.z); // Rotational
+    }
+
+    return TotalKE;
+}
+
+float GetTotalPE(std::vector<Body>& Bodies) {
+    float TotalPE = 0.0f;
+
+    for (int i = 0; i < Bodies.size(); i++) {
+        const Body& body1 = Bodies[i];
 
         for (int j = i + 1; j < Bodies.size(); j++) {
             const Body& body2 = Bodies[j];
@@ -217,7 +226,10 @@ void CheckTotalEnergy(std::vector<Body>& Bodies) {
             TotalPE += -(G * body1.mass * body2.mass) / distance;
         }
     }
-    float TotalEnergy = TotalKE + TotalPE;
 
-    std::cout << "Total Energy: " << TotalEnergy << " PE: " << TotalPE << " KE: " << TotalKE << "\n";
+    return TotalPE;
+}
+
+float GetTotalEnergy(float TotalKE, float TotalPE) {
+    return TotalKE + TotalPE;
 }

@@ -67,13 +67,16 @@ int main() {
 
     sf::Clock clock;
     float time_scale = 1.0f; // Variable used to slow or speed time. Note: This affects the bodies only, camera speed remains independent and depends on actual time passed.
-    float prev_time_scale = 1.0f; // Variable used for time_scale everytime you pause time.
+    float sim_dt;
     bool time_pause = false;
     int frame_count = 0; // Variable for the CheckTotalEnergy function.
     bool render_arrows = true;
+    bool window_focused = true;
     bool left_click = false;
+    bool orbital_mode = false;
     Body* selected_body = nullptr;
     float elapsed_sim_time = 0.0f;
+    float delta_wheel = 0.0f;
 
 
 
@@ -198,6 +201,14 @@ int main() {
                 window.close();
             }
 
+            if (event->is<sf::Event::FocusLost>()) {
+                window_focused = false;
+            }
+
+            if (event->is<sf::Event::FocusGained>()) {
+                window_focused = true;
+            }
+
             if (event->is<sf::Event::MouseButtonPressed>()) {
                 auto button = event->getIf<sf::Event::MouseButtonPressed>()->button;
 
@@ -214,6 +225,10 @@ int main() {
                 }
             }
 
+            if (event->is<sf::Event::MouseWheelScrolled>()) {
+                delta_wheel = event->getIf<sf::Event::MouseWheelScrolled>()->delta;
+            }
+
         // Checking for time-adjustment inputs.
 
             if (event->is<sf::Event::KeyPressed>()) {
@@ -221,31 +236,20 @@ int main() {
 
                 if (key == sf::Keyboard::Key::P) {
                     time_pause = !time_pause;
-                    selected_body = nullptr;
                     show_settings_panel = false;
-
-                    if (time_pause == true) { // Pause
-                        prev_time_scale = time_scale;
-                        time_scale = 0.0f;
-                    }
-                    else {                    // Resume
-                        time_scale = prev_time_scale;
-                    }
                 }
             }
         }
 
-        if (time_pause == false) { // Speed up or slow down only if not paused.
-            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RBracket)) { // Speed up
-                time_scale = std::min(time_scale + 0.001f, 2.0f);
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RBracket)) { // Speed up
+            time_scale = std::min(time_scale + 0.001f, 2.0f);
 
-                popup_elapsed_time = 0.0f;
-            }
-            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LBracket)) { // Slow down
-                time_scale = std::max(time_scale - 0.001f, 0.001f);
+            popup_elapsed_time = 0.0f;
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LBracket)) { // Slow down
+            time_scale = std::max(time_scale - 0.001f, 0.001f);
 
-                popup_elapsed_time = 0.0f;
-            }
+            popup_elapsed_time = 0.0f;
         }
 
         float real_time = clock.restart().asSeconds();
@@ -253,7 +257,12 @@ int main() {
             real_time = 0.0f;    // variable keeps running and accumulating, causing a huge jump in the bodies' positions. We prevent
         }                        // this by resetting dt back to 0 so it can run properly the next frame. 0.02 is based on 60fps.
         
-        float sim_dt = real_time * time_scale; // This variable is used for updating the positions of the bodies. We don't use real_time for updating.
+        if (time_pause == true) {
+            sim_dt = 0.0f;
+        }
+        else {
+            sim_dt = real_time * time_scale; // This variable is used for updating the positions of the bodies. We don't use real_time for updating.
+        }
         elapsed_sim_time += sim_dt;
 
 
@@ -281,15 +290,22 @@ int main() {
         }
 
 
+        if (window_focused == true) {
 
-        // Checking for keyboard and mouse inputs and updating the camera's position and orientation.
+            // Checking for keyboard and mouse inputs and updating the camera's position and orientation.
 
-        camera.CheckInput(real_time);
+            camera.CheckInput(real_time, !orbital_mode, !ImGui::GetIO().WantCaptureMouse);
 
-        // Updating the view and projection matrices.
+            if ((selected_body != nullptr) and (orbital_mode == true)) {
+                camera.Orbital(selected_body, delta_wheel);
+            }
+            delta_wheel = 0.0f;
 
-        camera.UpdateViewMatrix();
-        camera.UpdateProjMatrix();
+            // Updating the view and projection matrices.
+
+            camera.UpdateViewMatrix();
+            camera.UpdateProjMatrix();
+        }
 
         // Updating the view and projection matrices uniforms in the shader.
 
@@ -351,7 +367,6 @@ int main() {
                     body1.show_ang_acc
                 };
 
-                
                 for (int i = 0; i < target_vectors.size(); i++) {
                     if (vectors_to_draw[i] == true) {
                         arrow.target_vector = target_vectors[i];
@@ -359,22 +374,25 @@ int main() {
 
                         arrow.UpdateModelMatrix();
 
-                        shaderProgram.UniformVec4("ObjectColor", arrow.color);
-                        shaderProgram.UniformBool("HasTexture", arrow.has_texture);
+                        if (arrow.null_vector == false) {
 
-                        arrow.head_buffer_container.vao.Bind();
+                            shaderProgram.UniformVec4("ObjectColor", arrow.color);
+                            shaderProgram.UniformBool("HasTexture", arrow.has_texture);
 
-                        shaderProgram.UniformMat4("model", arrow.head_model);
-                        shaderProgram.UniformMat3("normalModel", arrow.head_normal_model);
+                            arrow.head_buffer_container.vao.Bind();
 
-                        glDrawElements(GL_TRIANGLES, arrow.head_mesh.indices.size(), GL_UNSIGNED_INT, 0);
+                            shaderProgram.UniformMat4("model", arrow.head_model);
+                            shaderProgram.UniformMat3("normalModel", arrow.head_normal_model);
 
-                        arrow.tail_buffer_container.vao.Bind();
+                            glDrawElements(GL_TRIANGLES, arrow.head_mesh.indices.size(), GL_UNSIGNED_INT, 0);
 
-                        shaderProgram.UniformMat4("model", arrow.tail_model);
-                        shaderProgram.UniformMat3("normalModel", arrow.tail_normal_model);
+                            arrow.tail_buffer_container.vao.Bind();
 
-                        glDrawElements(GL_TRIANGLES, arrow.tail_mesh.indices.size(), GL_UNSIGNED_INT, 0);
+                            shaderProgram.UniformMat4("model", arrow.tail_model);
+                            shaderProgram.UniformMat3("normalModel", arrow.tail_normal_model);
+
+                            glDrawElements(GL_TRIANGLES, arrow.tail_mesh.indices.size(), GL_UNSIGNED_INT, 0);
+                        }
                     }
                 }
             }            
@@ -397,20 +415,18 @@ int main() {
 
         ImGui::SFML::Update(window, sf::seconds(real_time + 0.0001));
 
-        if (time_pause == true) {
-            DrawPaused(width, height);
-        }
-
-        if (time_pause == false) {
-            if (popup_elapsed_time < popup_duration) {
-                popup_elapsed_time += real_time;
-
-                DrawTimeScale(time_scale, width, height);
-            }
-        }
-
         if ((left_click == true) and (ImGui::GetIO().WantCaptureMouse == false) and (show_settings_panel == false)) { // Checking if a body is selected, i.e left click if pressed when a body is at the center of the screen.
             left_click = false;                                                                                       // ImGui::GetIO().WantCaptureMouse is used so that clicking on a panel doesn't deselect the body.
+
+            sf::Vector2i mouse_pos = sf::Mouse::getPosition(window);
+            float x = (2.0f * mouse_pos.x) / width - 1.0f; // Making it range from -1 to 1.
+            float y = 1.0f - (2.0f * mouse_pos.y) / height; // Making it range from -1 to 1. OpenGL y increases upward, hence the negative.
+
+            glm::vec4 NDC_ray = {x, y, -1.0f, 1.0f}; // z = -1.0f is the near point. w = 1.0f because during NDC conversion all coordinates are divided by w, which is equal to -z.
+
+            glm::vec4 view_space_ray = glm::inverse(camera.proj) * NDC_ray; // This does not actually give the proper view space ray as we need clip_space ray, not NDC_ray. But for clip space we need w beforehand.
+            view_space_ray.w = 0.0f; // We do this so that the inverse view transformation doesn't bring translation into our vector and only undoes the camera's rotation. We only need direction for our ray.
+            glm::vec3 ray_direction = glm::normalize(glm::inverse(camera.view) * view_space_ray);
 
             float smallest_poi_dist = camera.far_plane;
             selected_body = nullptr;
@@ -418,11 +434,11 @@ int main() {
             for (int i = 0; i < Bodies.size(); i++) {
                 Body& body1 = Bodies[i];
 
-                float perpendicular_dist = glm::length(glm::cross((body1.pos - camera.pos), camera.front));
+                float perpendicular_dist = glm::length(glm::cross((body1.pos - camera.pos), ray_direction));
 
                 if (perpendicular_dist < body1.radius) {
 
-                    float along_ray = glm::dot(body1.pos - camera.pos, camera.front);
+                    float along_ray = glm::dot(body1.pos - camera.pos, ray_direction);
                     float inside_dist = glm::sqrt(body1.radius * body1.radius - perpendicular_dist * perpendicular_dist);
                     float poi_dist = along_ray - inside_dist;
 
@@ -433,14 +449,25 @@ int main() {
                 }
             }
 
+            orbital_mode = false;
+
             if (selected_body != nullptr) { // Pause if body is selected.
                 time_pause = true;
 
-                if (time_scale != 0.0f) {
-                    prev_time_scale = time_scale;
-                    time_scale = 0.0f;
+                if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift)) {
+                    orbital_mode = true;
                 }
             }
+        }
+
+        if ((time_pause == true) or ((selected_body != nullptr) and (orbital_mode == true))) {
+            DrawStatus(time_pause, orbital_mode, width, height);
+        }
+
+        if (popup_elapsed_time < popup_duration) {
+            popup_elapsed_time += real_time;
+
+            DrawTimeScale(time_scale, width, height);
         }
 
         if ((selected_body != nullptr) and (show_settings_panel == false)) {
@@ -450,12 +477,7 @@ int main() {
         DrawSettingsButton(width, height);
         if (show_settings_panel == true) {
             time_pause = true; // Pause if settings is opened.
-
-            if (time_scale != 0.0f) {
-                prev_time_scale = time_scale;
-                time_scale = 0.0f;
-            }
-
+            
             DrawSettingsPanel(&camera, &render_arrows, width, height);
         }
 

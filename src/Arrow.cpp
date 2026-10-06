@@ -36,7 +36,7 @@ Arrow::Arrow(
 
 void Arrow::UpdateModelMatrix() {
     float target_vector_magnitude = glm::length(*target_vector);
-    if (target_vector_magnitude == 0) {
+    if (target_vector_magnitude < 0.00001f) {
         null_vector = true;
     }
     else {

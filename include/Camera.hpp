@@ -1,6 +1,7 @@
 #pragma once
 
-#include<glm/glm.hpp>
+#include "Body.hpp"
+#include <glm/glm.hpp>
 #include <SFML/Window.hpp>
 
 
@@ -17,9 +18,11 @@ class Camera {
         
         float yaw;
         float pitch;
+        float orbit_distance;
 
         float cam_speed;
         float mouse_sensitivity;
+        float mouse_zoom_speed;
         float fov;
         float near_plane;
         float far_plane;
@@ -51,9 +54,11 @@ class Camera {
 
         void Rotate();
 
-        void CheckInput(float dt);
+        void CheckInput(float dt, bool can_move = true, bool can_rotate = true);
 
         void UpdateViewMatrix();
 
         void UpdateProjMatrix();
+
+        void Orbital(const Body* selected_body, float delta_wheel);
 };

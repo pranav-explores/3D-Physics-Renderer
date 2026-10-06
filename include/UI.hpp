@@ -13,7 +13,9 @@ extern bool show_settings_panel;
 
 
 
-void DrawPaused(
+void DrawStatus(
+    bool time_pause,
+    bool orbital_mode,
     unsigned int width,
     unsigned int height
 );

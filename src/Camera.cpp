@@ -1,9 +1,9 @@
 #include "Camera.hpp"
-#include "Shaders.hpp"
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <SFML/Window.hpp>
 #include <cmath>
+#include <algorithm>
 
 
 
@@ -24,8 +24,10 @@ Camera::Camera(
       proj(1.0f),
       yaw(yaw),
       pitch(pitch),
+      orbit_distance(0.0f),
       cam_speed(200.0f),
       mouse_sensitivity(0.1f),
+      mouse_zoom_speed(5.0f),
       fov(45.0f),
       near_plane(0.1f),
       far_plane(1000.0f),
@@ -67,31 +69,36 @@ void Camera::Rotate() {
     front.z = cos(glm::radians(pitch)) * cos(glm::radians(yaw));
 }
 
-void Camera::CheckInput(float dt) {
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W)) {
-        MoveForward(dt);
+void Camera::CheckInput(float dt, bool can_move, bool can_rotate) {
+    if (can_move == true) {
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W)) {
+            MoveForward(dt);
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A)) {
+            MoveLeft(dt);
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) {
+            MoveBackward(dt);
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D)) {
+            MoveRight(dt);
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space)) {
+            MoveUp(dt);
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LAlt)) {
+            MoveDown(dt);
+        }
     }
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A)) {
-        MoveLeft(dt);
-    }
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) {
-        MoveBackward(dt);
-    }
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D)) {
-        MoveRight(dt);
-    }
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space)) {
-        MoveUp(dt);
-    }
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift)) {
-        MoveDown(dt);
-    }
-    if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right)) {
-        sf::Vector2i mouse_pos_change = sf::Mouse::getPosition() - prev_mouse_pos;
-        yaw += -mouse_pos_change.x * mouse_sensitivity;
-        pitch += -mouse_pos_change.y * mouse_sensitivity;
 
-        Rotate();
+    if (can_rotate == true) {
+        if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right)) {
+                sf::Vector2i mouse_pos_change = sf::Mouse::getPosition() - prev_mouse_pos;
+                yaw += -mouse_pos_change.x * mouse_sensitivity;
+                pitch += -mouse_pos_change.y * mouse_sensitivity;
+
+                Rotate();
+        }
     }
     prev_mouse_pos = sf::Mouse::getPosition();
 }
@@ -102,4 +109,12 @@ void Camera::UpdateViewMatrix() {
 
 void Camera::UpdateProjMatrix() {
     proj = glm::perspective(glm::radians(fov), aspect_ratio, near_plane, far_plane);
+}
+
+void Camera::Orbital(const Body* selected_body, float delta_wheel) {
+    orbit_distance += -delta_wheel * mouse_zoom_speed;
+    orbit_distance = std::max(orbit_distance, selected_body->radius + near_plane);
+    orbit_distance = std::min(orbit_distance, far_plane);
+
+    pos = selected_body->pos - (orbit_distance) * front;
 }

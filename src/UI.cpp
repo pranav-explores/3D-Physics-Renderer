@@ -10,7 +10,9 @@ bool show_settings_panel = false;
 
 
 
-void DrawPaused(
+void DrawStatus(
+    bool time_pause,
+    bool orbital_mode,
     unsigned int width,
     unsigned int height
 ) {
@@ -29,7 +31,19 @@ void DrawPaused(
         ImGuiWindowFlags_NoInputs
     );
 
-    ImGui::Text("PAUSED");
+    if (time_pause == true) {
+        ImGui::Text("PAUSED");
+    }
+
+    if ((time_pause == true) and (orbital_mode == true)) {
+        ImGui::SameLine();
+        ImGui::Text("|");
+        ImGui::SameLine();
+    }
+
+    if (orbital_mode == true) {
+        ImGui::Text("ORBITAL MODE");
+    }
 
     ImGui::End();
 }
@@ -186,6 +200,13 @@ void DrawSettingsPanel(
             &camera->mouse_sensitivity,
             0.01f,
             1.0f
+        );
+
+        ImGui::SliderFloat(
+            "Mouse Zoom Speed",
+            &camera->mouse_zoom_speed,
+            0.5f,
+            50.0f
         );
 
         ImGui::Text("Visualization");

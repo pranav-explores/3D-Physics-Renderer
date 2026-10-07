@@ -29,6 +29,10 @@ class Camera {
         float aspect_ratio;
         sf::Vector2i prev_mouse_pos; // Variable used for camera's orientation.
 
+        float animation_duration;
+        float elapsed_animation_time;
+        glm::vec3 prev_cam_pos;
+
 
 
         Camera(
@@ -54,11 +58,11 @@ class Camera {
 
         void Rotate();
 
-        void CheckInput(float dt, bool can_move = true, bool can_rotate = true);
+        void CheckInput(const sf::WindowBase& window, float dt, bool can_move = true, bool can_rotate = true);
 
         void UpdateViewMatrix();
 
         void UpdateProjMatrix();
 
-        void Orbital(const Body* selected_body, float delta_wheel);
+        void Orbital(const Body* selected_body, float delta_wheel, float dt);
 };

@@ -68,7 +68,7 @@ int main() {
     sf::Clock clock;
     float time_scale = 1.0f; // Variable used to slow or speed time. Note: This affects the bodies only, camera speed remains independent and depends on actual time passed.
     float sim_dt;
-    bool time_pause = false;
+    bool time_pause = true;
     int frame_count = 0; // Variable for the CheckTotalEnergy function.
     bool render_arrows = true;
     bool window_focused = true;
@@ -290,22 +290,25 @@ int main() {
         }
 
 
-        if (window_focused == true) {
 
-            // Checking for keyboard and mouse inputs and updating the camera's position and orientation.
+        // Checking for keyboard and mouse inputs and updating the camera's position and orientation.
 
-            camera.CheckInput(real_time, !orbital_mode, !ImGui::GetIO().WantCaptureMouse);
+        camera.CheckInput(window, real_time, !orbital_mode and window_focused, !ImGui::GetIO().WantCaptureMouse and window_focused);
 
-            if ((selected_body != nullptr) and (orbital_mode == true)) {
-                camera.Orbital(selected_body, delta_wheel);
+        if ((selected_body != nullptr) and (orbital_mode == true)) {
+            if (window_focused == true) {
+                camera.Orbital(selected_body, delta_wheel, real_time);
             }
-            delta_wheel = 0.0f;
-
-            // Updating the view and projection matrices.
-
-            camera.UpdateViewMatrix();
-            camera.UpdateProjMatrix();
+            else {
+                camera.Orbital(selected_body, 0.0f, real_time);
+            }
         }
+        delta_wheel = 0.0f;
+
+        // Updating the view and projection matrices.
+
+        camera.UpdateViewMatrix();
+        camera.UpdateProjMatrix();
 
         // Updating the view and projection matrices uniforms in the shader.
 
@@ -418,9 +421,8 @@ int main() {
         if ((left_click == true) and (ImGui::GetIO().WantCaptureMouse == false) and (show_settings_panel == false)) { // Checking if a body is selected, i.e left click if pressed when a body is at the center of the screen.
             left_click = false;                                                                                       // ImGui::GetIO().WantCaptureMouse is used so that clicking on a panel doesn't deselect the body.
 
-            sf::Vector2i mouse_pos = sf::Mouse::getPosition(window);
-            float x = (2.0f * mouse_pos.x) / width - 1.0f; // Making it range from -1 to 1.
-            float y = 1.0f - (2.0f * mouse_pos.y) / height; // Making it range from -1 to 1. OpenGL y increases upward, hence the negative.
+            float x = (2.0f * camera.prev_mouse_pos.x) / width - 1.0f; // Making it range from -1 to 1.
+            float y = 1.0f - (2.0f * camera.prev_mouse_pos.y) / height; // Making it range from -1 to 1. OpenGL y increases upward, hence the negative.
 
             glm::vec4 NDC_ray = {x, y, -1.0f, 1.0f}; // z = -1.0f is the near point. w = 1.0f because during NDC conversion all coordinates are divided by w, which is equal to -z.
 
@@ -454,8 +456,10 @@ int main() {
             if (selected_body != nullptr) { // Pause if body is selected.
                 time_pause = true;
 
-                if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift)) {
+                if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift)) { // Turn on orbital mode.
                     orbital_mode = true;
+                    camera.elapsed_animation_time = 0.0f;
+                    camera.prev_cam_pos = camera.pos;
                 }
             }
         }

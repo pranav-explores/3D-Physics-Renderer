@@ -3,7 +3,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <SFML/Window.hpp>
 #include <cmath>
-#include <algorithm>
 
 
 
@@ -16,25 +15,28 @@ Camera::Camera(
     glm::vec3 up,
     float yaw,
     float pitch
-)
-    : prev_mouse_pos({int(width / 2), int(height / 2)}),
-      pos(pos),
-      up(up),
-      view(1.0f),
-      proj(1.0f),
-      yaw(yaw),
-      pitch(pitch),
-      orbit_distance(0.0f),
-      cam_speed(200.0f),
-      mouse_sensitivity(0.1f),
-      mouse_zoom_speed(5.0f),
-      fov(45.0f),
-      near_plane(0.1f),
-      far_plane(1000.0f),
-      aspect_ratio(float(width) / float(height)) {
-        Rotate();
-        UpdateViewMatrix();
-        UpdateProjMatrix();
+):
+    prev_mouse_pos({int(width / 2), int(height / 2)}),
+    pos(pos),
+    up(up),
+    view(1.0f),
+    proj(1.0f),
+    yaw(yaw),
+    pitch(pitch),
+    orbit_distance(0.0f),
+    cam_speed(200.0f),
+    mouse_sensitivity(0.1f),
+    mouse_zoom_speed(5.0f),
+    fov(45.0f),
+    near_plane(0.1f),
+    far_plane(1000.0f),
+    aspect_ratio(float(width) / float(height)),
+    animation_duration(0.5f),
+    elapsed_animation_time(0.0f),
+    prev_cam_pos(0.0f) {
+    Rotate();
+    UpdateViewMatrix();
+    UpdateProjMatrix();
 }
 
 void Camera::MoveForward(float dt) {
@@ -69,7 +71,7 @@ void Camera::Rotate() {
     front.z = cos(glm::radians(pitch)) * cos(glm::radians(yaw));
 }
 
-void Camera::CheckInput(float dt, bool can_move, bool can_rotate) {
+void Camera::CheckInput(const sf::WindowBase& window, float dt, bool can_move, bool can_rotate) {
     if (can_move == true) {
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W)) {
             MoveForward(dt);
@@ -93,14 +95,14 @@ void Camera::CheckInput(float dt, bool can_move, bool can_rotate) {
 
     if (can_rotate == true) {
         if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right)) {
-                sf::Vector2i mouse_pos_change = sf::Mouse::getPosition() - prev_mouse_pos;
+                sf::Vector2i mouse_pos_change = sf::Mouse::getPosition(window) - prev_mouse_pos;
                 yaw += -mouse_pos_change.x * mouse_sensitivity;
                 pitch += -mouse_pos_change.y * mouse_sensitivity;
 
                 Rotate();
         }
     }
-    prev_mouse_pos = sf::Mouse::getPosition();
+    prev_mouse_pos = sf::Mouse::getPosition(window);
 }
 
 void Camera::UpdateViewMatrix() {
@@ -111,10 +113,20 @@ void Camera::UpdateProjMatrix() {
     proj = glm::perspective(glm::radians(fov), aspect_ratio, near_plane, far_plane);
 }
 
-void Camera::Orbital(const Body* selected_body, float delta_wheel) {
-    orbit_distance += -delta_wheel * mouse_zoom_speed;
-    orbit_distance = std::max(orbit_distance, selected_body->radius + near_plane);
-    orbit_distance = std::min(orbit_distance, far_plane);
+void Camera::Orbital(const Body* selected_body, float delta_wheel, float dt) {
+    if ((animation_duration != 0.0f) and (elapsed_animation_time < animation_duration)) { // Interpolating the gap.
+        elapsed_animation_time += dt;
 
-    pos = selected_body->pos - (orbit_distance) * front;
+        orbit_distance = glm::clamp(orbit_distance, selected_body->radius + near_plane, far_plane);
+        glm::vec3 target_pos = selected_body->pos - (orbit_distance) * front;
+
+        float time_fraction = glm::clamp(elapsed_animation_time / animation_duration, 0.0f, 1.0f);
+        float t = time_fraction * time_fraction * (3.0f - 2.0f * time_fraction);
+        pos = prev_cam_pos + t * (target_pos - prev_cam_pos);
+    }
+    else { // Be able to control only after the animation is done.
+        orbit_distance -= delta_wheel * mouse_zoom_speed;
+        orbit_distance = glm::clamp(orbit_distance, selected_body->radius + near_plane, far_plane);
+        pos = selected_body->pos - (orbit_distance) * front;
+    }
 }
